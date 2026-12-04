@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { PondApp } from "@/components/pond/pond-app";
@@ -6,8 +7,10 @@ import { PondApp } from "@/components/pond/pond-app";
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
+  const [ready, setReady] = useState(false);
   const { user, isPending } = useCurrentUserState();
-  if (isPending) return <PondSkeleton />;
+  useEffect(() => setReady(true), []);
+  if (!ready || isPending) return <PondSkeleton />;
   if (!user) return <RedirectToSignIn />;
   return <PondApp />;
 }

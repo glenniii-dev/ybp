@@ -1,4 +1,6 @@
 import { authClient, authEnabled } from "./client";
+import { isSelfHosted } from "@/lib/pond/host";
+import { readLocalSession } from "@/lib/pond/local-data";
 
 /** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
@@ -59,18 +61,34 @@ export function useCurrentUserState(): CurrentUserState {
   // eslint-disable-next-line react-hooks/rules-of-hooks -- authEnabled is constant for the app's lifetime
   const { data, isPending } = authClient.useSession();
   const user = data?.user;
-  return {
-    user: user
-      ? {
-          id: user.id,
-          displayName: user.name ?? null,
-          primaryEmail: user.email ?? null,
-          profileImageUrl: user.image ?? null,
-          isDevFallback: false,
-        }
-      : null,
-    isPending,
-  };
+  if (user) {
+    return {
+      user: {
+        id: user.id,
+        displayName: user.name ?? null,
+        primaryEmail: user.email ?? null,
+        profileImageUrl: user.image ?? null,
+        isDevFallback: false,
+      },
+      isPending: false,
+    };
+  }
+  if (isSelfHosted()) {
+    const local = readLocalSession();
+    return {
+      user: local
+        ? {
+            id: local.email,
+            displayName: local.name,
+            primaryEmail: local.email,
+            profileImageUrl: null,
+            isDevFallback: false,
+          }
+        : null,
+      isPending: false,
+    };
+  }
+  return { user: null, isPending };
 }
 
 /**

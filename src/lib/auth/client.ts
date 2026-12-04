@@ -1,6 +1,8 @@
 import { genericOAuthClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { runPreSignInSignOut, runSignOut } from "../../../scripts/sign-out-plan.mjs";
+import { isSelfHosted } from "@/lib/pond/host";
+import { clearLocalSession } from "@/lib/pond/local-data";
 import { GROK_PROVIDERS } from "./providers";
 
 /**
@@ -219,6 +221,11 @@ function waitForPopupToken(popup: Window): Promise<string | null> {
  * preview the local clear is sufficient, so it always resolves.
  */
 export async function signOut(redirectTo = "/"): Promise<void> {
+  if (isSelfHosted()) {
+    clearLocalSession();
+    window.location.href = "/login";
+    return;
+  }
   await runSignOut({
     livePreview: inLivePreview(),
     hasBearer: Boolean(getBearerToken()),

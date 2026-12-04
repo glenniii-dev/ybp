@@ -1,3 +1,4 @@
+import type { Reading, Site } from "./types";
 import type { Sql } from "@/lib/db";
 
 type SeedSite = {
@@ -49,6 +50,27 @@ const SEED_READINGS: SeedReading[] = [
   { siteKey: "shockley", date: "2026-08-24", clarity: 0.13, unit: "g/L", level: 49.1, ts: "2026-08-24T09:30:00.000Z" },
   { siteKey: "darkrun", date: "2026-08-24", clarity: 15, unit: "mg/L", level: 19.1, ts: "2026-08-24T09:30:00.000Z" },
 ];
+
+export function buildInitialPond(owner = "local"): { sites: Site[]; readings: Reading[] } {
+  const sites: Site[] = SEED_SITES.map((site) => ({
+    id: `${site.key}:${owner}`,
+    name: site.name,
+    unit: site.unit,
+    moderate: site.moderate,
+    critical: site.critical,
+    qualityCritical: site.qualityCritical,
+  }));
+  const readings: Reading[] = SEED_READINGS.map((reading, index) => ({
+    id: `seed-${String(index + 1).padStart(3, "0")}:${owner}`,
+    siteId: `${reading.siteKey}:${owner}`,
+    date: reading.date,
+    clarity: reading.clarity,
+    unit: reading.unit,
+    level: reading.level,
+    ts: reading.ts,
+  }));
+  return { sites, readings };
+}
 
 export async function ensureSeeded(sql: Sql, userId: string): Promise<void> {
   const existing = await sql<{ n: number }>`

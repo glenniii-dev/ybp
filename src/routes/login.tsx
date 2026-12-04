@@ -11,6 +11,8 @@ import {
   OPERATOR_USERNAME,
   resolveLogin,
 } from "@/lib/pond/credentials";
+import { isSelfHosted } from "@/lib/pond/host";
+import { writeLocalSession } from "@/lib/pond/local-data";
 import { Droplets } from "lucide-react";
 
 export const Route = createFileRoute("/login")({ component: Login });
@@ -33,6 +35,11 @@ function Login() {
     const creds = resolveLogin(username, password);
     if (!creds) {
       setError("Invalid username or password.");
+      return;
+    }
+    if (isSelfHosted()) {
+      writeLocalSession({ email: creds.email, name: creds.name });
+      await navigate({ to: "/" });
       return;
     }
     if (!authEnabled) {
@@ -159,7 +166,7 @@ function Login() {
             </Button>
           </form>
 
-          {authEnabled ? (
+          {authEnabled && !isSelfHosted() ? (
             <>
               <div className="my-5 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 <span className="h-px flex-1 bg-border" />
@@ -179,9 +186,9 @@ function Login() {
                 ))}
               </div>
             </>
-          ) : (
+          ) : !authEnabled ? (
             <p className="mt-4 text-sm text-muted-foreground">Sign-in is disabled.</p>
-          )}
+          ) : null}
         </div>
       </div>
     </main>

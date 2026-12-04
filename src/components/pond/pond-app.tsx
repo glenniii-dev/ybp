@@ -21,6 +21,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { isOperatorEmail } from "@/lib/pond/credentials";
+import { isSelfHosted } from "@/lib/pond/host";
+import {
+  localAddReading,
+  localAddSite,
+  localDeleteReading,
+  localDeleteSite,
+  localExportPond,
+  localImportPond,
+  localUpdateReading,
+  localUpdateSite,
+  loadPond,
+} from "@/lib/pond/local-data";
 import {
   addReading,
   addSite,
@@ -45,8 +57,8 @@ function backupFilename() {
   return `YBP-PondWatch-${todayEST()}.json`;
 }
 
-async function downloadBackup() {
-  const data = await exportPondData();
+async function downloadBackup(selfHosted: boolean) {
+  const data = selfHosted ? localExportPond() : await exportPondData();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -59,14 +71,22 @@ async function downloadBackup() {
   return data;
 }
 
-function BackupCard({ canEdit, onImported }: { canEdit: boolean; onImported: () => void }) {
+function BackupCard({
+  canEdit,
+  selfHosted,
+  onImported,
+}: {
+  canEdit: boolean;
+  selfHosted: boolean;
+  onImported: () => void;
+}) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
   async function onExport() {
     setBusy(true);
     try {
-      const data = await downloadBackup();
+      const data = await downloadBackup(selfHosted);
       toast.success(`Saved ${data.sites.length} ponds and ${data.readings.length} readings`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Export failed");
@@ -78,7 +98,7 @@ function BackupCard({ canEdit, onImported }: { canEdit: boolean; onImported: () 
   async function onCopy() {
     setBusy(true);
     try {
-      const data = await exportPondData();
+      const data = selfHosted ? localExportPond() : await exportPondData();
       await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
       toast.success(`Copied ${data.sites.length} ponds and ${data.readings.length} readings`);
     } catch (err) {
@@ -103,9 +123,11 @@ function BackupCard({ canEdit, onImported }: { canEdit: boolean; onImported: () 
         `Replace all current ponds and readings with this file?\n\n${parsed.sites.length} ponds, ${parsed.readings.length} readings.\n\nThis cannot be undone.`,
       );
       if (!ok) return;
-      const result = await importPondData({
-        data: { sites: parsed.sites, readings: parsed.readings },
-      });
+      const result = selfHosted
+        ? localImportPond({ sites: parsed.sites as never, readings: parsed.readings as never })
+        : await importPondData({
+            data: { sites: parsed.sites, readings: parsed.readings },
+          });
       toast.success(`Imported ${result.sites} ponds and ${result.readings} readings`);
       onImported();
     } catch (err) {
@@ -120,7 +142,9 @@ function BackupCard({ canEdit, onImported }: { canEdit: boolean; onImported: () 
       <h2 className="text-[0.95rem] font-semibold text-primary-dark">Save data</h2>
       <p className="mt-1 text-xs leading-snug text-muted-foreground">
         {canEdit
-          ? "Export every pond and reading on this account. Import replaces what is stored now."
+          ? selfHosted
+            ? "Export every pond and reading saved in this browser. Import replaces what is on this phone."
+            : "Export every pond and reading on this account. Import replaces what is stored now."
           : "Download a copy of every pond and reading. Import is for the operator account only."}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -153,13 +177,28 @@ function BackupCard({ canEdit, onImported }: { canEdit: boolean; onImported: () 
 }
 
 function usePondData() {
-  const sitesQuery = useQuery({ queryKey: pondKeys.sites, queryFn: () => listSites() });
-  const readingsQuery = useQuery({ queryKey: pondKeys.readings, queryFn: () => listReadings() });
+  const selfHosted = isSelfHosted();
+  const [rev, setRev] = useState(0);
+  const local = useMemo(() => (selfHosted ? loadPond() : null), [selfHosted, rev]);
+  const sitesQuery = useQuery({
+    queryKey: pondKeys.sites,
+    queryFn: () => listSites(),
+    enabled: !selfHosted,
+  });
+  const readingsQuery = useQuery({
+    queryKey: pondKeys.readings,
+    queryFn: () => listReadings(),
+    enabled: !selfHosted,
+  });
   return {
-    sites: sitesQuery.data ?? [],
-    readings: readingsQuery.data ?? [],
-    isLoading: sitesQuery.isLoading || readingsQuery.isLoading,
-    error: sitesQuery.error || readingsQuery.error,
+    selfHosted,
+    sites: selfHosted ? (local?.sites ?? []) : (sitesQuery.data ?? []),
+    readings: selfHosted ? (local?.readings ?? []) : (readingsQuery.data ?? []),
+    isLoading: selfHosted ? false : sitesQuery.isLoading || readingsQuery.isLoading,
+    error: selfHosted ? null : sitesQuery.error || readingsQuery.error,
+    refresh() {
+      if (selfHosted) setRev((n) => n + 1);
+    },
   };
 }
 
@@ -167,7 +206,7 @@ export function PondApp() {
   const qc = useQueryClient();
   const user = useCurrentUser();
   const canEdit = isOperatorEmail(user?.primaryEmail);
-  const { sites, readings, isLoading, error } = usePondData();
+  const { sites, readings, isLoading, error, selfHosted, refresh } = usePondData();
   const [panel, setPanel] = useState<Panel>("main");
   const [siteFilter, setSiteFilter] = useState<SiteFilter>("all");
   const [entryOpen, setEntryOpen] = useState(false);
@@ -175,7 +214,8 @@ export function PondApp() {
   const [siteEditing, setSiteEditing] = useState<Site | null>(null);
 
   function invalidate() {
-    void qc.invalidateQueries({ queryKey: pondKeys.all });
+    if (selfHosted) refresh();
+    else void qc.invalidateQueries({ queryKey: pondKeys.all });
   }
 
   function openAdd() {
@@ -235,6 +275,7 @@ export function PondApp() {
             siteFilter={siteFilter}
             loading={isLoading}
             canEdit={canEdit}
+            selfHosted={selfHosted}
             onEdit={(r) => {
               if (!canEdit) return;
               setEditing(r);
@@ -243,7 +284,8 @@ export function PondApp() {
             onDelete={async (id) => {
               if (!canEdit) return;
               if (!confirm("Delete this entry?")) return;
-              await deleteReading({ data: { id } });
+              if (selfHosted) localDeleteReading(id);
+              else await deleteReading({ data: { id } });
               invalidate();
               toast.success("Entry deleted");
             }}
@@ -398,6 +440,7 @@ function MainPanel({
   siteFilter,
   loading,
   canEdit,
+  selfHosted,
   onEdit,
   onDelete,
   onImported,
@@ -407,6 +450,7 @@ function MainPanel({
   siteFilter: SiteFilter;
   loading: boolean;
   canEdit: boolean;
+  selfHosted: boolean;
   onEdit: (r: Reading) => void;
   onDelete: (id: string) => void;
   onImported: () => void;
@@ -424,7 +468,7 @@ function MainPanel({
 
   return (
     <>
-      <BackupCard canEdit={canEdit} onImported={onImported} />
+      <BackupCard canEdit={canEdit} selfHosted={selfHosted} onImported={onImported} />
       <div className="mb-1 flex items-center justify-between gap-2 px-1">
         <p className="text-[0.78rem] font-bold tracking-wide text-muted-foreground uppercase">
           Most Recent
@@ -595,6 +639,11 @@ function EntryModal({
         throw new Error("Please fill all fields with valid numbers");
       }
       const payload = { siteId, date, clarity: c, unit, level: l };
+      if (isSelfHosted()) {
+        if (editing) localUpdateReading({ id: editing.id, ...payload });
+        else localAddReading(payload);
+        return;
+      }
       if (editing) await updateReading({ data: { id: editing.id, ...payload } });
       else await addReading({ data: payload });
     },
@@ -724,6 +773,15 @@ function SitesPanel({
     if (!trimmed) return toast.error("Enter a site name");
     setBusy(true);
     try {
+      if (isSelfHosted()) {
+        localAddSite({
+          name: trimmed,
+          unit,
+          moderate: mod === "" ? null : parseFloat(mod),
+          critical: crit === "" ? null : parseFloat(crit),
+          qualityCritical: qCrit === "" ? 30 : parseFloat(qCrit),
+        });
+      } else {
       await addSite({
         data: {
           name: trimmed,
@@ -733,6 +791,7 @@ function SitesPanel({
           qualityCritical: qCrit === "" ? 30 : parseFloat(qCrit),
         },
       });
+      }
       setName("");
       setMod("");
       setCrit("");
@@ -855,7 +914,8 @@ function SitesPanel({
                     size="sm"
                     onClick={async () => {
                       if (!confirm(`Delete "${s.name}" and all its readings?`)) return;
-                      await deleteSite({ data: { id: s.id } });
+                      if (isSelfHosted()) localDeleteSite(s.id);
+                      else await deleteSite({ data: { id: s.id } });
                       toast.success("Site deleted");
                       onSaved();
                     }}
@@ -902,6 +962,16 @@ function SiteEditModal({
     if (!trimmed) return toast.error("Name required");
     setBusy(true);
     try {
+      if (isSelfHosted()) {
+        localUpdateSite({
+          id: site.id,
+          name: trimmed,
+          unit,
+          moderate: mod === "" ? null : parseFloat(mod),
+          critical: crit === "" ? null : parseFloat(crit),
+          qualityCritical: qCrit === "" ? null : parseFloat(qCrit),
+        });
+      } else {
       await updateSite({
         data: {
           id: site.id,
@@ -912,6 +982,7 @@ function SiteEditModal({
           qualityCritical: qCrit === "" ? null : parseFloat(qCrit),
         },
       });
+      }
       toast.success("Site updated");
       onSaved();
     } catch (err) {
