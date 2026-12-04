@@ -1,38 +1,36 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { v as Navigate, y as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
-import { r as signIn, t as authClient } from "./client-B40BzJxt.mjs";
-import { t as GROK_PROVIDERS } from "./server-DyZf17tq.mjs";
-import { n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-woZYt9KD.mjs";
-import { l as Droplets } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/login-DfjqY0QK.js
+import { b as Navigate, x as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
+import { n as GUEST_PASSWORD, r as GUEST_USERNAME, s as resolveLogin } from "./seed-CUsEOcWR.mjs";
+import { g as isSelfHosted, h as writeLocalSession, r as signIn, t as authClient } from "./client-DCVXDzuy.mjs";
+import { t as GROK_PROVIDERS } from "./server-gElLzXlW.mjs";
+import { n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-BTNnTd5E.mjs";
+import { u as Droplets } from "../_libs/lucide-react.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/login-C78BI1EW.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-var OPERATOR_EMAIL = "ybp@pondwatch.local";
-var OPERATOR_AUTH_PASSWORD = "YBP1!PondWatch";
-var OPERATOR_DISPLAY_NAME = "YBP Operator";
-function resolveOperatorLogin(username, password) {
-	if (username.trim().toUpperCase() === "YBP" && password === "YBP1!") return {
-		email: OPERATOR_EMAIL,
-		password: OPERATOR_AUTH_PASSWORD,
-		name: OPERATOR_DISPLAY_NAME
-	};
-	return null;
-}
 function Login() {
 	const navigate = useNavigate();
 	const { user, isPending } = useCurrentUserState();
-	const [username, setUsername] = (0, import_react.useState)("");
-	const [password, setPassword] = (0, import_react.useState)("");
+	const [username, setUsername] = (0, import_react.useState)(GUEST_USERNAME);
+	const [password, setPassword] = (0, import_react.useState)(GUEST_PASSWORD);
 	const [error, setError] = (0, import_react.useState)(null);
 	const [busy, setBusy] = (0, import_react.useState)(false);
 	if (!isPending && user) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Navigate, { to: "/" });
 	async function onSubmit(e) {
 		e.preventDefault();
 		setError(null);
-		const creds = resolveOperatorLogin(username, password);
+		const creds = resolveLogin(username, password);
 		if (!creds) {
 			setError("Invalid username or password.");
+			return;
+		}
+		if (isSelfHosted()) {
+			writeLocalSession({
+				email: creds.email,
+				name: creds.name
+			});
+			await navigate({ to: "/" });
 			return;
 		}
 		setBusy(true);
@@ -59,6 +57,7 @@ function Login() {
 			setBusy(false);
 		}
 	}
+	const isGuestFilled = username.trim().toLowerCase() === "guest" && password === "guest";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
 		className: "relative min-h-dvh overflow-hidden bg-primary-soft",
 		children: [
@@ -96,11 +95,41 @@ function Login() {
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 							className: "text-lg font-semibold text-foreground",
-							children: "Operator sign-in"
+							children: "Sign in"
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-1 mb-5 text-sm text-muted-foreground",
-							children: "Sign in to log water levels and clarity, and to view pond history."
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "mt-1 mb-4 text-sm text-muted-foreground",
+							children: [
+								"Guest is filled in for view-only access. Operators use ",
+								"YBP",
+								" to add readings."
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mb-4 flex gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+								type: "button",
+								variant: isGuestFilled ? "primary" : "outline",
+								size: "sm",
+								className: "flex-1",
+								onClick: () => {
+									setUsername(GUEST_USERNAME);
+									setPassword(GUEST_PASSWORD);
+									setError(null);
+								},
+								children: "Guest (view only)"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+								type: "button",
+								variant: !isGuestFilled ? "primary" : "outline",
+								size: "sm",
+								className: "flex-1",
+								onClick: () => {
+									setUsername("YBP");
+									setPassword("");
+									setError(null);
+								},
+								children: "Operator"
+							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 							onSubmit,
@@ -139,11 +168,11 @@ function Login() {
 									type: "submit",
 									className: "mt-1 w-full",
 									disabled: busy,
-									children: busy ? "Signing in…" : "Sign in"
+									children: busy ? "Signing in…" : isGuestFilled ? "View ponds" : "Sign in"
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						!isSelfHosted() ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "my-5 flex items-center gap-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-px flex-1 bg-border" }),
@@ -158,7 +187,7 @@ function Login() {
 								onClick: () => signIn(p.providerId, { callbackURL: "/" }),
 								children: ["Continue with ", p.label]
 							}, p.providerId))
-						})] })
+						})] }) : null
 					]
 				})]
 			})

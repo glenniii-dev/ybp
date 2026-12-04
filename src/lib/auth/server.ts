@@ -126,18 +126,37 @@ const baseURL = explicitBaseURL ?? {
 
 // Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
 // Missing entries here surface as FORBIDDEN "Invalid origin".
-const trustedOrigins: string[] = explicitBaseURL
+// Also trust the request's own origin when it matches the host the browser
+// called, so a self-hosted domain (ybpinc.vercel.app and any custom domain)
+// is not rejected just because it is not a Grok preview host.
+const staticTrustedOrigins: string[] = explicitBaseURL
   ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS, ...selfHostOrigins]
   : [
-      // Host wildcards (matched against Origin's host)
       ...previewAllowedHosts,
       ...SELF_HOST_PATTERNS,
-      // Full-origin wildcards (matched against Origin)
       ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
       ...SELF_HOST_PATTERNS.flatMap((host) => [`https://${host}`, `http://${host}`]),
       ...selfHostOrigins,
       ...LOCAL_DEV_ORIGINS,
     ];
+
+const trustedOrigins = async (request?: Request) => {
+  const origins = [...staticTrustedOrigins];
+  if (!request) return origins;
+  const origin = request.headers.get("origin");
+  if (!origin) return origins;
+  const rawHost = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(",")[0]
+    .trim();
+  const hostname = rawHost.replace(/:\d+$/, "");
+  try {
+    const url = new URL(origin);
+    if (url.hostname === hostname) origins.push(origin);
+  } catch {
+    /* ignore a malformed Origin */
+  }
+  return origins;
+};
 
 const databaseUrl = env("DATABASE_URL");
 

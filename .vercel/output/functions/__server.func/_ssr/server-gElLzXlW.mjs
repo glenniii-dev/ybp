@@ -11,7 +11,7 @@ import { a as utf8ToBytes, i as managedNonce, n as bytesToHex, r as hexToBytes, 
 import { n as string$1, t as boolean$1 } from "../_libs/zod.mjs";
 import { t as Pool } from "../_libs/pg.mjs";
 import { randomBytes } from "node:crypto";
-//#region node_modules/.nitro/vite/services/ssr/assets/server-DyZf17tq.js
+//#region node_modules/.nitro/vite/services/ssr/assets/server-gElLzXlW.js
 function tryDecode$1(str) {
 	if (str.indexOf("%") === -1) return str;
 	try {
@@ -8820,9 +8820,20 @@ var LOCAL_DEV_ORIGINS = [
 	"http://127.0.0.1:8080",
 	"http://[::1]:8080"
 ];
+var SELF_HOST_PATTERNS = ["*.vercel.app"];
+function httpsOrigin(host) {
+	if (!host) return void 0;
+	return host.startsWith("http") ? host.replace(/\/+$/, "") : `https://${host}`;
+}
+var selfHostOrigins = [
+	httpsOrigin(env$1("VERCEL_PROJECT_PRODUCTION_URL")),
+	httpsOrigin(env$1("VERCEL_URL")),
+	httpsOrigin(env$1("VERCEL_BRANCH_URL"))
+].filter((value) => Boolean(value));
 var baseURL = explicitBaseURL ?? {
 	allowedHosts: [
 		...previewAllowedHosts,
+		...SELF_HOST_PATTERNS,
 		"localhost",
 		"127.0.0.1",
 		"[::1]"
@@ -8830,11 +8841,29 @@ var baseURL = explicitBaseURL ?? {
 	protocol: "auto",
 	fallback: "http://localhost:8080"
 };
-var trustedOrigins = explicitBaseURL ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS] : [
+var staticTrustedOrigins = explicitBaseURL ? [
+	explicitBaseURL,
+	...LOCAL_DEV_ORIGINS,
+	...selfHostOrigins
+] : [
 	...previewAllowedHosts,
+	...SELF_HOST_PATTERNS,
 	...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
+	...SELF_HOST_PATTERNS.flatMap((host) => [`https://${host}`, `http://${host}`]),
+	...selfHostOrigins,
 	...LOCAL_DEV_ORIGINS
 ];
+var trustedOrigins = async (request) => {
+	const origins = [...staticTrustedOrigins];
+	if (!request) return origins;
+	const origin = request.headers.get("origin");
+	if (!origin) return origins;
+	const hostname = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "").split(",")[0].trim().replace(/:\d+$/, "");
+	try {
+		if (new URL(origin).hostname === hostname) origins.push(origin);
+	} catch {}
+	return origins;
+};
 var databaseUrl = env$1("DATABASE_URL");
 var issuerBase = grokIssuer.replace(/\/+$/, "");
 var grokAuthorizationUrl = `${issuerBase}/api/auth/oauth2/authorize`;

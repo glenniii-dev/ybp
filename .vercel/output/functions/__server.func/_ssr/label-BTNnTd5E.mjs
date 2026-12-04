@@ -1,9 +1,9 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
-import { t as authClient } from "./client-B40BzJxt.mjs";
+import { g as isSelfHosted, m as readLocalSession, t as authClient } from "./client-DCVXDzuy.mjs";
 import { n as clsx, t as cva } from "../_libs/class-variance-authority+clsx.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/label-woZYt9KD.js
+//#region node_modules/.nitro/vite/services/ssr/assets/label-BTNnTd5E.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -30,14 +30,31 @@ var import_jsx_runtime = require_jsx_runtime();
 function useCurrentUserState() {
 	const { data, isPending } = authClient.useSession();
 	const user = data?.user;
-	return {
-		user: user ? {
+	if (user) return {
+		user: {
 			id: user.id,
 			displayName: user.name ?? null,
 			primaryEmail: user.email ?? null,
 			profileImageUrl: user.image ?? null,
 			isDevFallback: false
-		} : null,
+		},
+		isPending: false
+	};
+	if (isSelfHosted()) {
+		const local = readLocalSession();
+		return {
+			user: local ? {
+				id: local.email,
+				displayName: local.name,
+				primaryEmail: local.email,
+				profileImageUrl: null,
+				isDevFallback: false
+			} : null,
+			isPending: false
+		};
+	}
+	return {
+		user: null,
 		isPending
 	};
 }

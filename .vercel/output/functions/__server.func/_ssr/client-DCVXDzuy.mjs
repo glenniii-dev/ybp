@@ -3,9 +3,10 @@ import { o as require_react } from "../_libs/react+tanstack__react-query.mjs";
 import { s as __exportAll } from "./ssr.mjs";
 import { an as createFetch, nn as capitalizeFirstLetter, on as isSafeUrlScheme, rn as toKebabCase } from "../_libs/@better-auth/core+[...].mjs";
 import { n as PACKAGE_VERSION, r as getBaseURL, t as GENERIC_OAUTH_ERROR_CODES } from "./url-DwGxbmbA.mjs";
+import { i as buildInitialPond } from "./seed-CUsEOcWR.mjs";
 import { a as atom, i as onSet, n as STORE_UNMOUNT_DELAY, r as onMount, t as listenKeys } from "../_libs/nanostores.mjs";
 import { n as defu } from "../_libs/defu.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/client-B40BzJxt.js
+//#region node_modules/.nitro/vite/services/ssr/assets/client-DCVXDzuy.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var genericOAuthClient = () => {
 	return {
@@ -863,6 +864,155 @@ async function runPreSignInSignOut({ livePreview, hasBearer, requestSignOut, cle
 	if (hasBearer || !livePreview) await settleWithin(requestSignOut, timeoutMs ?? signOutTimeoutMs(livePreview));
 	clearToken();
 }
+/** True on a domain you host yourself (Vercel, etc.), not the Grok preview or local dev. */
+function isSelfHosted() {
+	if (typeof window === "undefined") return false;
+	const host = window.location.hostname;
+	if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return false;
+	if (host.endsWith(".grok-sandbox.com")) return false;
+	if (host.endsWith(".grok.app") || host.endsWith(".grok.me")) return false;
+	return true;
+}
+var DATA_KEY = "pondwatch-data-v1";
+var SESSION_KEY = "pondwatch-session-v1";
+function empty() {
+	return {
+		sites: [],
+		readings: []
+	};
+}
+function readLocalSession() {
+	if (typeof window === "undefined") return null;
+	try {
+		const raw = localStorage.getItem(SESSION_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw);
+		if (!parsed?.email || !parsed?.name) return null;
+		return {
+			email: parsed.email,
+			name: parsed.name
+		};
+	} catch {
+		return null;
+	}
+}
+function writeLocalSession(session) {
+	localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+	loadPond();
+}
+function clearLocalSession() {
+	localStorage.removeItem(SESSION_KEY);
+}
+function loadPond() {
+	if (typeof window === "undefined") return empty();
+	try {
+		const raw = localStorage.getItem(DATA_KEY);
+		if (!raw) {
+			const seeded = buildInitialPond("local");
+			localStorage.setItem(DATA_KEY, JSON.stringify(seeded));
+			return seeded;
+		}
+		const parsed = JSON.parse(raw);
+		if (!Array.isArray(parsed.sites) || !Array.isArray(parsed.readings)) {
+			const seeded = buildInitialPond("local");
+			localStorage.setItem(DATA_KEY, JSON.stringify(seeded));
+			return seeded;
+		}
+		return parsed;
+	} catch {
+		return buildInitialPond("local");
+	}
+}
+function savePond(store) {
+	localStorage.setItem(DATA_KEY, JSON.stringify(store));
+}
+function newId() {
+	return crypto.randomUUID();
+}
+function localAddSite(input) {
+	const store = loadPond();
+	if (store.sites.some((site) => site.name.toLowerCase() === input.name.toLowerCase())) throw new Error("A site with that name already exists");
+	store.sites.push({
+		id: newId(),
+		name: input.name,
+		unit: input.unit,
+		moderate: input.moderate,
+		critical: input.critical,
+		qualityCritical: input.qualityCritical
+	});
+	savePond(store);
+}
+function localUpdateSite(input) {
+	const store = loadPond();
+	const site = store.sites.find((item) => item.id === input.id);
+	if (!site) throw new Error("Site not found");
+	site.name = input.name;
+	site.unit = input.unit;
+	site.moderate = input.moderate;
+	site.critical = input.critical;
+	site.qualityCritical = input.qualityCritical;
+	savePond(store);
+}
+function localDeleteSite(id) {
+	const store = loadPond();
+	store.readings = store.readings.filter((reading) => reading.siteId !== id);
+	store.sites = store.sites.filter((site) => site.id !== id);
+	savePond(store);
+}
+function localAddReading(input) {
+	const store = loadPond();
+	if (!store.sites.some((site) => site.id === input.siteId)) throw new Error("Site not found");
+	store.readings.unshift({
+		id: newId(),
+		siteId: input.siteId,
+		date: input.date,
+		clarity: input.clarity,
+		unit: input.unit,
+		level: input.level,
+		ts: (/* @__PURE__ */ new Date()).toISOString()
+	});
+	savePond(store);
+}
+function localUpdateReading(input) {
+	const store = loadPond();
+	if (!store.sites.some((site) => site.id === input.siteId)) throw new Error("Site not found");
+	const reading = store.readings.find((item) => item.id === input.id);
+	if (!reading) throw new Error("Entry not found");
+	reading.siteId = input.siteId;
+	reading.date = input.date;
+	reading.clarity = input.clarity;
+	reading.unit = input.unit;
+	reading.level = input.level;
+	savePond(store);
+}
+function localDeleteReading(id) {
+	const store = loadPond();
+	store.readings = store.readings.filter((reading) => reading.id !== id);
+	savePond(store);
+}
+function localExportPond() {
+	const store = loadPond();
+	const session = readLocalSession();
+	const account = session?.email === "ybp@pondwatch.local" ? "YBP" : session?.email === "guest@pondwatch.local" ? "guest" : "signed-in";
+	return {
+		app: "YBP PondWatch",
+		version: 1,
+		exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+		account,
+		sites: store.sites,
+		readings: [...store.readings].sort((a, b) => a.ts.localeCompare(b.ts))
+	};
+}
+function localImportPond(data) {
+	savePond({
+		sites: data.sites,
+		readings: data.readings
+	});
+	return {
+		sites: data.sites.length,
+		readings: data.readings.length
+	};
+}
 var client_exports = /* @__PURE__ */ __exportAll({
 	authClient: () => authClient,
 	authEnabled: () => true,
@@ -1025,6 +1175,11 @@ function waitForPopupToken(popup) {
 * preview the local clear is sufficient, so it always resolves.
 */
 async function signOut(redirectTo = "/") {
+	if (isSelfHosted()) {
+		clearLocalSession();
+		window.location.href = "/login";
+		return;
+	}
 	await runSignOut({
 		livePreview: inLivePreview(),
 		hasBearer: Boolean(getBearerToken()),
@@ -1039,4 +1194,4 @@ async function signOut(redirectTo = "/") {
 	});
 }
 //#endregion
-export { signOut as i, client_exports as n, signIn as r, authClient as t };
+export { loadPond as a, localDeleteReading as c, localImportPond as d, localUpdateReading as f, isSelfHosted as g, writeLocalSession as h, signOut as i, localDeleteSite as l, readLocalSession as m, client_exports as n, localAddReading as o, localUpdateSite as p, signIn as r, localAddSite as s, authClient as t, localExportPond as u };

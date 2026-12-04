@@ -1,15 +1,16 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, i as useQueryClient, n as useQuery, o as require_react, t as useMutation } from "../_libs/react+tanstack__react-query.mjs";
-import { v as Navigate } from "../_libs/@tanstack/react-router+[...].mjs";
+import { b as Navigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { r as createServerFn } from "./ssr.mjs";
-import { D as _enum, F as object, P as number, R as string } from "../_libs/@better-auth/core+[...].mjs";
-import { i as signOut } from "./client-B40BzJxt.mjs";
-import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-woZYt9KD.mjs";
-import { a as Plus, c as FileText, i as Printer, l as Droplets, n as Trash2, o as Pencil, r as Settings, s as LayoutGrid } from "../_libs/lucide-react.mjs";
+import { D as _enum, F as object, P as number, R as string, k as array } from "../_libs/@better-auth/core+[...].mjs";
+import { o as isOperatorEmail } from "./seed-CUsEOcWR.mjs";
+import { a as loadPond, c as localDeleteReading, d as localImportPond, f as localUpdateReading, g as isSelfHosted, i as signOut, l as localDeleteSite, o as localAddReading, p as localUpdateSite, s as localAddSite, u as localExportPond } from "./client-DCVXDzuy.mjs";
+import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-BTNnTd5E.mjs";
+import { a as Printer, c as LayoutGrid, d as Download, f as Copy, i as Settings, l as FileText, o as Plus, r as Trash2, s as Pencil, t as Upload, u as Droplets } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as createSsrRpc } from "./router-D9Nev5i9.mjs";
-import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-DJ1Ybfmi.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-DklTVp2v.js
+import { n as createSsrRpc } from "./router-uVGTU4mN.mjs";
+import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-BD4xGw29.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BLUWfdMx.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -97,6 +98,33 @@ var addReading = createServerFn({ method: "POST" }).middleware([authMiddleware])
 var entryEditInput = entryInput.extend({ id: string().min(1) });
 var updateReading = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => entryEditInput.parse(input)).handler(createSsrRpc("5dd78801e6e1f74aa1f8d9e73c586bb62a6036f3251ed5bb909a7e339dfc4a67"));
 var deleteReading = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => object({ id: string().min(1) }).parse(input)).handler(createSsrRpc("eb8a6a727fbf1671e891c8b238245af0f12c4d1c84bbe60f67c36e6e31d5f558"));
+var backupSite = object({
+	id: string().trim().min(1).max(120),
+	name: string().trim().min(1).max(120),
+	unit: unitSchema,
+	moderate: number().finite().nullable().optional(),
+	critical: number().finite().nullable().optional(),
+	qualityCritical: number().finite().nullable().optional()
+});
+var backupReading = object({
+	id: string().trim().min(1).max(120).optional(),
+	siteId: string().trim().min(1).max(120),
+	date: string().regex(/^\d{4}-\d{2}-\d{2}$/),
+	clarity: number().finite(),
+	unit: unitSchema,
+	level: number().finite(),
+	ts: string().min(1).max(40).optional()
+});
+var backupInput = object({
+	sites: array(backupSite).max(200),
+	readings: array(backupReading).max(2e4)
+});
+var exportPondData = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("8e79f162a4cf3c9583222dea0385e8a294163b03ae33f07f079fa526a3e3928c"));
+var importPondData = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => {
+	const parsed = backupInput.safeParse(input);
+	if (!parsed.success) throw new Error("That file is not a PondWatch backup.");
+	return parsed.data;
+}).handler(createSsrRpc("c07623702f82c133581c0bdf689f9f0e9a476d87f4699644f43806a9a2f2cc4a"));
 var pondKeys = {
 	all: ["pond"],
 	sites: ["pond", "sites"],
@@ -128,32 +156,157 @@ function worstCardStatus(site, reading) {
 	if (level === "mod") return "mod";
 	return null;
 }
+function backupFilename() {
+	return `YBP-PondWatch-${todayEST()}.json`;
+}
+async function downloadBackup(selfHosted) {
+	const data = selfHosted ? localExportPond() : await exportPondData();
+	const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = backupFilename();
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+	return data;
+}
+function BackupCard({ canEdit, selfHosted, onImported }) {
+	const fileRef = (0, import_react.useRef)(null);
+	const [busy, setBusy] = (0, import_react.useState)(false);
+	async function onExport() {
+		setBusy(true);
+		try {
+			const data = await downloadBackup(selfHosted);
+			toast.success(`Saved ${data.sites.length} ponds and ${data.readings.length} readings`);
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Export failed");
+		} finally {
+			setBusy(false);
+		}
+	}
+	async function onCopy() {
+		setBusy(true);
+		try {
+			const data = selfHosted ? localExportPond() : await exportPondData();
+			await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+			toast.success(`Copied ${data.sites.length} ponds and ${data.readings.length} readings`);
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Could not copy");
+		} finally {
+			setBusy(false);
+		}
+	}
+	async function onFile(e) {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (!file || !canEdit) return;
+		setBusy(true);
+		try {
+			const text = await file.text();
+			const parsed = JSON.parse(text);
+			if (!parsed || !Array.isArray(parsed.sites) || !Array.isArray(parsed.readings)) throw new Error("That file is not a PondWatch backup.");
+			if (!confirm(`Replace all current ponds and readings with this file?\n\n${parsed.sites.length} ponds, ${parsed.readings.length} readings.\n\nThis cannot be undone.`)) return;
+			const result = selfHosted ? localImportPond({
+				sites: parsed.sites,
+				readings: parsed.readings
+			}) : await importPondData({ data: {
+				sites: parsed.sites,
+				readings: parsed.readings
+			} });
+			toast.success(`Imported ${result.sites} ponds and ${result.readings} readings`);
+			onImported();
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Import failed");
+		} finally {
+			setBusy(false);
+		}
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "mb-3 rounded-xl bg-card p-3.5 shadow-border print:hidden",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+				className: "text-[0.95rem] font-semibold text-primary-dark",
+				children: "Save data"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-1 text-xs leading-snug text-muted-foreground",
+				children: canEdit ? selfHosted ? "Export every pond and reading saved in this browser. Import replaces what is on this phone." : "Export every pond and reading on this account. Import replaces what is stored now." : "Download a copy of every pond and reading. Import is for the operator account only."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-3 flex flex-wrap gap-2",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+						size: "sm",
+						disabled: busy,
+						onClick: onExport,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, {}), "Export"]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+						size: "sm",
+						variant: "outline",
+						disabled: busy,
+						onClick: onCopy,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Copy, {}), "Copy"]
+					}),
+					canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
+						size: "sm",
+						variant: "outline",
+						disabled: busy,
+						onClick: () => fileRef.current?.click(),
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {}), "Import"]
+					}) : null
+				]
+			}),
+			canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+				ref: fileRef,
+				type: "file",
+				accept: "application/json,.json",
+				className: "hidden",
+				onChange: onFile
+			}) : null
+		]
+	});
+}
 function usePondData() {
+	const selfHosted = isSelfHosted();
+	const [rev, setRev] = (0, import_react.useState)(0);
+	const local = (0, import_react.useMemo)(() => selfHosted ? loadPond() : null, [selfHosted, rev]);
 	const sitesQuery = useQuery({
 		queryKey: pondKeys.sites,
-		queryFn: () => listSites()
+		queryFn: () => listSites(),
+		enabled: !selfHosted
 	});
 	const readingsQuery = useQuery({
 		queryKey: pondKeys.readings,
-		queryFn: () => listReadings()
+		queryFn: () => listReadings(),
+		enabled: !selfHosted
 	});
 	return {
-		sites: sitesQuery.data ?? [],
-		readings: readingsQuery.data ?? [],
-		isLoading: sitesQuery.isLoading || readingsQuery.isLoading,
-		error: sitesQuery.error || readingsQuery.error
+		selfHosted,
+		sites: selfHosted ? local?.sites ?? [] : sitesQuery.data ?? [],
+		readings: selfHosted ? local?.readings ?? [] : readingsQuery.data ?? [],
+		isLoading: selfHosted ? false : sitesQuery.isLoading || readingsQuery.isLoading,
+		error: selfHosted ? null : sitesQuery.error || readingsQuery.error,
+		refresh() {
+			if (selfHosted) setRev((n) => n + 1);
+		}
 	};
 }
 function PondApp() {
 	const qc = useQueryClient();
-	const { sites, readings, isLoading, error } = usePondData();
+	const user = useCurrentUser();
+	const canEdit = isOperatorEmail(user?.primaryEmail);
+	const { sites, readings, isLoading, error, selfHosted, refresh } = usePondData();
 	const [panel, setPanel] = (0, import_react.useState)("main");
 	const [siteFilter, setSiteFilter] = (0, import_react.useState)("all");
 	const [entryOpen, setEntryOpen] = (0, import_react.useState)(false);
 	const [editing, setEditing] = (0, import_react.useState)(null);
 	const [siteEditing, setSiteEditing] = (0, import_react.useState)(null);
 	function invalidate() {
-		qc.invalidateQueries({ queryKey: pondKeys.all });
+		if (selfHosted) refresh();
+		else qc.invalidateQueries({ queryKey: pondKeys.all });
 	}
 	function openAdd() {
 		setEditing(null);
@@ -178,17 +331,17 @@ function PondApp() {
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex shrink-0 items-center gap-1.5",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
+							canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 								variant: "ghost",
 								size: "iconSm",
 								title: "Add entry",
 								onClick: openAdd,
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "size-5" })
-							}),
+							}) : null,
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 								variant: "ghost",
 								size: "iconSm",
-								title: "Manage sites",
+								title: canEdit ? "Manage sites" : "View sites",
 								onClick: () => setPanel("sites"),
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, { className: "size-5" })
 							}),
@@ -215,22 +368,32 @@ function PondApp() {
 						readings,
 						siteFilter,
 						loading: isLoading,
+						canEdit,
+						selfHosted,
 						onEdit: (r) => {
+							if (!canEdit) return;
 							setEditing(r);
 							setEntryOpen(true);
 						},
 						onDelete: async (id) => {
+							if (!canEdit) return;
 							if (!confirm("Delete this entry?")) return;
-							await deleteReading({ data: { id } });
+							if (selfHosted) localDeleteReading(id);
+							else await deleteReading({ data: { id } });
 							invalidate();
 							toast.success("Entry deleted");
-						}
+						},
+						onImported: invalidate
 					}) : null,
 					panel === "sites" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SitesPanel, {
 						sites,
-						editing: siteEditing,
+						editing: canEdit ? siteEditing : null,
+						canEdit,
 						onBack: () => setPanel("main"),
-						onEdit: setSiteEditing,
+						onEdit: (s) => {
+							if (!canEdit) return;
+							setSiteEditing(s);
+						},
 						onCloseEdit: () => setSiteEditing(null),
 						onSaved: () => {
 							setSiteEditing(null);
@@ -267,7 +430,7 @@ function PondApp() {
 					}, s.id))]
 				})
 			}),
-			entryOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryModal, {
+			entryOpen && canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryModal, {
 				sites,
 				currentSiteId: siteFilter === "all" ? sites[0]?.id : siteFilter,
 				editing,
@@ -330,7 +493,7 @@ function LevelValue({ site, level }) {
 		]
 	});
 }
-function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
+function MainPanel({ sites, readings, siteFilter, loading, canEdit, selfHosted, onEdit, onDelete, onImported }) {
 	const sitesToShow = siteFilter === "all" ? sites : sites.filter((s) => s.id === siteFilter);
 	const siteById = (0, import_react.useMemo)(() => new Map(sites.map((s) => [s.id, s])), [sites]);
 	const history = (0, import_react.useMemo)(() => {
@@ -338,6 +501,11 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 	}, [readings, siteFilter]);
 	const historyTitle = siteFilter === "all" ? "All History" : `${siteById.get(siteFilter)?.name ?? ""} History`;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackupCard, {
+			canEdit,
+			selfHosted,
+			onImported
+		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mb-1 flex items-center justify-between gap-2 px-1",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -348,6 +516,10 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserButton, {})
 			})]
 		}),
+		!canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "mb-2.5 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground",
+			children: "View only — sign in as operator to add or edit readings."
+		}) : null,
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "grid grid-cols-1 gap-2.5 sm:grid-cols-2",
 			children: [
@@ -355,9 +527,9 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 					className: "rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-border",
 					children: "Loading ponds…"
 				}) : null,
-				!loading && sitesToShow.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				!loading && sitesToShow.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-border",
-					children: "No sites yet. Tap the gear to add one."
+					children: ["No sites yet.", canEdit ? " Tap the gear to add one." : ""]
 				}) : null,
 				sitesToShow.map((site) => {
 					const latest = readings.filter((r) => r.siteId === site.id).sort((a, b) => (b.ts || "").localeCompare(a.ts || ""))[0];
@@ -408,9 +580,9 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 			]
 		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionTitle, { children: historyTitle }),
-		history.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		history.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-border",
-			children: "No entries yet. Tap + to add one."
+			children: ["No entries yet.", canEdit ? " Tap + to add one." : ""]
 		}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 			className: "space-y-2",
 			children: history.map((r) => {
@@ -447,7 +619,7 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 								]
 							})
 						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					}), canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex shrink-0 flex-col gap-1",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button, {
 							variant: "edit",
@@ -460,7 +632,7 @@ function MainPanel({ sites, readings, siteFilter, loading, onEdit, onDelete }) {
 							onClick: () => onDelete(r.id),
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "size-3" }), "Del"]
 						})]
-					})]
+					}) : null]
 				}, r.id);
 			})
 		})
@@ -496,6 +668,14 @@ function EntryModal({ sites, currentSiteId, editing, onClose, onSaved }) {
 				unit,
 				level: l
 			};
+			if (isSelfHosted()) {
+				if (editing) localUpdateReading({
+					id: editing.id,
+					...payload
+				});
+				else localAddReading(payload);
+				return;
+			}
 			if (editing) await updateReading({ data: {
 				id: editing.id,
 				...payload
@@ -621,7 +801,7 @@ function EntryModal({ sites, currentSiteId, editing, onClose, onSaved }) {
 		})
 	});
 }
-function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
+function SitesPanel({ sites, editing, canEdit, onBack, onEdit, onCloseEdit, onSaved }) {
 	const [name, setName] = (0, import_react.useState)("");
 	const [unit, setUnit] = (0, import_react.useState)("mg/L");
 	const [mod, setMod] = (0, import_react.useState)("");
@@ -633,7 +813,14 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 		if (!trimmed) return toast.error("Enter a site name");
 		setBusy(true);
 		try {
-			await addSite({ data: {
+			if (isSelfHosted()) localAddSite({
+				name: trimmed,
+				unit,
+				moderate: mod === "" ? null : parseFloat(mod),
+				critical: crit === "" ? null : parseFloat(crit),
+				qualityCritical: qCrit === "" ? 30 : parseFloat(qCrit)
+			});
+			else await addSite({ data: {
 				name: trimmed,
 				unit,
 				moderate: mod === "" ? null : parseFloat(mod),
@@ -659,7 +846,7 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 			className: "mb-3 px-1 text-sm font-semibold text-primary",
 			children: "← Back to Readings"
 		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "rounded-xl bg-card p-4 shadow-border",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
@@ -739,12 +926,12 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 					children: "Add Site"
 				})
 			]
-		}),
+		}) : null,
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mt-3.5 rounded-xl bg-card p-4 shadow-border",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "mb-3 text-[1.05rem] font-semibold text-primary-dark",
-				children: "Manage Sites"
+				children: canEdit ? "Manage Sites" : "Sites"
 			}), sites.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "py-6 text-center text-sm text-muted-foreground",
 				children: "No sites."
@@ -786,7 +973,7 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 								})
 							]
 						})
-					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					] }), canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex flex-col gap-1",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 							variant: "edit",
@@ -798,13 +985,14 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 							size: "sm",
 							onClick: async () => {
 								if (!confirm(`Delete "${s.name}" and all its readings?`)) return;
-								await deleteSite({ data: { id: s.id } });
+								if (isSelfHosted()) localDeleteSite(s.id);
+								else await deleteSite({ data: { id: s.id } });
 								toast.success("Site deleted");
 								onSaved();
 							},
 							children: "Del"
 						})]
-					})]
+					}) : null]
 				}, s.id))
 			})]
 		}),
@@ -814,7 +1002,7 @@ function SitesPanel({ sites, editing, onBack, onEdit, onCloseEdit, onSaved }) {
 			onClick: onBack,
 			children: "← Back to Readings"
 		}),
-		editing ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SiteEditModal, {
+		editing && canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SiteEditModal, {
 			site: editing,
 			onClose: onCloseEdit,
 			onSaved
@@ -833,7 +1021,15 @@ function SiteEditModal({ site, onClose, onSaved }) {
 		if (!trimmed) return toast.error("Name required");
 		setBusy(true);
 		try {
-			await updateSite({ data: {
+			if (isSelfHosted()) localUpdateSite({
+				id: site.id,
+				name: trimmed,
+				unit,
+				moderate: mod === "" ? null : parseFloat(mod),
+				critical: crit === "" ? null : parseFloat(crit),
+				qualityCritical: qCrit === "" ? null : parseFloat(qCrit)
+			});
+			else await updateSite({ data: {
 				id: site.id,
 				name: trimmed,
 				unit,
@@ -1226,8 +1422,10 @@ function ReportOutput({ sites, start, end, readings, siteById, bySite }) {
 	] })] });
 }
 function Home() {
+	const [ready, setReady] = (0, import_react.useState)(false);
 	const { user, isPending } = useCurrentUserState();
-	if (isPending) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PondSkeleton, {});
+	(0, import_react.useEffect)(() => setReady(true), []);
+	if (!ready || isPending) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PondSkeleton, {});
 	if (!user) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RedirectToSignIn, {});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PondApp, {});
 }
