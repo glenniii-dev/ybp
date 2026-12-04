@@ -1,0 +1,241 @@
+{
+  "app": "YBP PondWatch",
+  "version": 1,
+  "updatedAt": "2026-08-01T00:00:00.000Z",
+  "sites": [
+    {
+      "id": "shockley:local",
+      "name": "Shockley",
+      "unit": "g/L",
+      "moderate": 64,
+      "critical": 70,
+      "qualityCritical": 30
+    },
+    {
+      "id": "darkrun:local",
+      "name": "Dark Run",
+      "unit": "mg/L",
+      "moderate": 18,
+      "critical": 30,
+      "qualityCritical": 30
+    }
+  ],
+  "readings": [
+    {
+      "id": "seed-001:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-10",
+      "clarity": 0.14,
+      "unit": "g/L",
+      "level": 49.3,
+      "ts": "2026-08-10T09:30:00.000Z"
+    },
+    {
+      "id": "seed-002:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-10",
+      "clarity": 18,
+      "unit": "mg/L",
+      "level": 29.9,
+      "ts": "2026-08-10T09:30:00.000Z"
+    },
+    {
+      "id": "seed-003:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-10",
+      "clarity": 0.14,
+      "unit": "g/L",
+      "level": 49.2,
+      "ts": "2026-08-10T13:30:00.000Z"
+    },
+    {
+      "id": "seed-004:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-10",
+      "clarity": 18,
+      "unit": "mg/L",
+      "level": 27.9,
+      "ts": "2026-08-10T13:30:00.000Z"
+    },
+    {
+      "id": "seed-005:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-11",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 49.2,
+      "ts": "2026-08-11T09:30:00.000Z"
+    },
+    {
+      "id": "seed-006:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-11",
+      "clarity": 17,
+      "unit": "mg/L",
+      "level": 29.4,
+      "ts": "2026-08-11T09:30:00.000Z"
+    },
+    {
+      "id": "seed-007:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-12",
+      "clarity": 0.14,
+      "unit": "g/L",
+      "level": 49.1,
+      "ts": "2026-08-12T09:30:00.000Z"
+    },
+    {
+      "id": "seed-008:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-12",
+      "clarity": 17,
+      "unit": "mg/L",
+      "level": 17.3,
+      "ts": "2026-08-12T09:30:00.000Z"
+    },
+    {
+      "id": "seed-009:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-13",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 48.9,
+      "ts": "2026-08-13T09:30:00.000Z"
+    },
+    {
+      "id": "seed-010:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-13",
+      "clarity": 14,
+      "unit": "mg/L",
+      "level": 16.5,
+      "ts": "2026-08-13T09:30:00.000Z"
+    },
+    {
+      "id": "seed-011:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-14",
+      "clarity": 0.14,
+      "unit": "g/L",
+      "level": 48.9,
+      "ts": "2026-08-14T09:30:00.000Z"
+    },
+    {
+      "id": "seed-012:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-14",
+      "clarity": 16,
+      "unit": "mg/L",
+      "level": 13.7,
+      "ts": "2026-08-14T09:30:00.000Z"
+    },
+    {
+      "id": "seed-013:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-17",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 53.8,
+      "ts": "2026-08-17T09:30:00.000Z"
+    },
+    {
+      "id": "seed-014:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-17",
+      "clarity": 19,
+      "unit": "mg/L",
+      "level": 11.7,
+      "ts": "2026-08-17T09:30:00.000Z"
+    },
+    {
+      "id": "seed-015:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-18",
+      "clarity": 0.12,
+      "unit": "g/L",
+      "level": 54.6,
+      "ts": "2026-08-18T09:30:00.000Z"
+    },
+    {
+      "id": "seed-016:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-18",
+      "clarity": 23,
+      "unit": "mg/L",
+      "level": 5.9,
+      "ts": "2026-08-18T09:30:00.000Z"
+    },
+    {
+      "id": "seed-017:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-19",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 53.5,
+      "ts": "2026-08-19T09:30:00.000Z"
+    },
+    {
+      "id": "seed-018:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-19",
+      "clarity": 21,
+      "unit": "mg/L",
+      "level": 0,
+      "ts": "2026-08-19T09:30:00.000Z"
+    },
+    {
+      "id": "seed-019:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-20",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 51.6,
+      "ts": "2026-08-20T09:30:00.000Z"
+    },
+    {
+      "id": "seed-020:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-20",
+      "clarity": 12,
+      "unit": "mg/L",
+      "level": 7.6,
+      "ts": "2026-08-20T09:30:00.000Z"
+    },
+    {
+      "id": "seed-021:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-21",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 52,
+      "ts": "2026-08-21T09:30:00.000Z"
+    },
+    {
+      "id": "seed-022:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-21",
+      "clarity": 30,
+      "unit": "mg/L",
+      "level": 10.8,
+      "ts": "2026-08-21T09:30:00.000Z"
+    },
+    {
+      "id": "seed-023:local",
+      "siteId": "shockley:local",
+      "date": "2026-08-24",
+      "clarity": 0.13,
+      "unit": "g/L",
+      "level": 49.1,
+      "ts": "2026-08-24T09:30:00.000Z"
+    },
+    {
+      "id": "seed-024:local",
+      "siteId": "darkrun:local",
+      "date": "2026-08-24",
+      "clarity": 15,
+      "unit": "mg/L",
+      "level": 19.1,
+      "ts": "2026-08-24T09:30:00.000Z"
+    }
+  ]
+}

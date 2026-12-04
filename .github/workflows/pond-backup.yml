@@ -1,0 +1,27 @@
+name: Back up pond log
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save the shared log into the repo
+        run: |
+          curl -fsSL "https://j.jstash.app/mTcIWNXoNexzDgsVhiFLUQ" -o data/pond.json
+          if git diff --quiet -- data/pond.json; then
+            echo "No change"
+            exit 0
+          fi
+          git config user.name "YBP PondWatch"
+          git config user.email "pondwatch@users.noreply.github.com"
+          git add data/pond.json
+          git commit -m "Back up the shared pond log"
+          git push

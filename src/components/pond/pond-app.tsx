@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Copy,
@@ -20,7 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { isOperatorEmail } from "@/lib/pond/credentials";
+import { OPERATOR_PASSWORD, isOperatorEmail } from "@/lib/pond/credentials";
+import { fetchBoard, reconcile } from "@/lib/pond/board";
 import { isSelfHosted } from "@/lib/pond/host";
 import {
   localAddReading,
@@ -32,6 +33,7 @@ import {
   localUpdateReading,
   localUpdateSite,
   loadPond,
+  replacePond,
 } from "@/lib/pond/local-data";
 import {
   addReading,
@@ -42,6 +44,7 @@ import {
   importPondData,
   listReadings,
   listSites,
+  pushSharedBoard,
   updateReading,
   updateSite,
 } from "@/lib/pond/server";
@@ -142,10 +145,8 @@ function BackupCard({
       <h2 className="text-[0.95rem] font-semibold text-primary-dark">Save data</h2>
       <p className="mt-1 text-xs leading-snug text-muted-foreground">
         {canEdit
-          ? selfHosted
-            ? "Export every pond and reading saved in this browser. Import replaces what is on this phone."
-            : "Export every pond and reading on this account. Import replaces what is stored now."
-          : "Download a copy of every pond and reading. Import is for the operator account only."}
+          ? "Export every pond and reading. Import replaces the shared log, so guest phones see the file too."
+          : "Download a copy of the shared log. Import is for the operator account only."}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" disabled={busy} onClick={onExport}>
@@ -190,15 +191,16 @@ function usePondData() {
     queryFn: () => listReadings(),
     enabled: !selfHosted,
   });
+  const refresh = useCallback(() => {
+    if (isSelfHosted()) setRev((n) => n + 1);
+  }, []);
   return {
     selfHosted,
     sites: selfHosted ? (local?.sites ?? []) : (sitesQuery.data ?? []),
     readings: selfHosted ? (local?.readings ?? []) : (readingsQuery.data ?? []),
     isLoading: selfHosted ? false : sitesQuery.isLoading || readingsQuery.isLoading,
     error: selfHosted ? null : sitesQuery.error || readingsQuery.error,
-    refresh() {
-      if (selfHosted) setRev((n) => n + 1);
-    },
+    refresh,
   };
 }
 
@@ -217,6 +219,62 @@ export function PondApp() {
     if (selfHosted) refresh();
     else void qc.invalidateQueries({ queryKey: pondKeys.all });
   }
+
+  async function publish() {
+    invalidate();
+    if (!canEdit || !isSelfHosted()) return;
+    const store = loadPond();
+    if (!store.updatedAt) return;
+    try {
+      await pushSharedBoard({
+        data: {
+          writer: OPERATOR_PASSWORD,
+          updatedAt: store.updatedAt,
+          sites: store.sites,
+          readings: store.readings,
+        },
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Saved here, but the shared log did not update");
+    }
+  }
+
+  useEffect(() => {
+    if (!isSelfHosted()) return;
+    let stop = false;
+    async function pull() {
+      const remote = await fetchBoard();
+      if (stop || !remote) return;
+      const decision = reconcile(loadPond(), remote, canEdit);
+      if (decision.action === "pull") {
+        replacePond(decision.store);
+        if (!stop) refresh();
+      } else if (decision.action === "push") {
+        replacePond(decision.store);
+        try {
+          await pushSharedBoard({
+            data: {
+              writer: OPERATOR_PASSWORD,
+              updatedAt: decision.store.updatedAt || new Date().toISOString(),
+              sites: decision.store.sites,
+              readings: decision.store.readings,
+            },
+          });
+          if (!stop) refresh();
+        } catch {
+          /* keep the phone copy; the next refresh tries again */
+        }
+      }
+    }
+    void pull();
+    const timer = window.setInterval(() => void pull(), 20000);
+    window.addEventListener("focus", pull);
+    return () => {
+      stop = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", pull);
+    };
+  }, [canEdit, refresh]);
 
   function openAdd() {
     setEditing(null);
@@ -244,7 +302,7 @@ export function PondApp() {
             <Button
               variant="ghost"
               size="iconSm"
-              title={canEdit ? "Manage sites" : "View sites"}
+              title="Settings"
               onClick={() => setPanel("sites")}
             >
               <Settings className="size-5" />
@@ -275,7 +333,6 @@ export function PondApp() {
             siteFilter={siteFilter}
             loading={isLoading}
             canEdit={canEdit}
-            selfHosted={selfHosted}
             onEdit={(r) => {
               if (!canEdit) return;
               setEditing(r);
@@ -286,10 +343,9 @@ export function PondApp() {
               if (!confirm("Delete this entry?")) return;
               if (selfHosted) localDeleteReading(id);
               else await deleteReading({ data: { id } });
-              invalidate();
+              void publish();
               toast.success("Entry deleted");
             }}
-            onImported={invalidate}
           />
         ) : null}
 
@@ -298,6 +354,7 @@ export function PondApp() {
             sites={sites}
             editing={canEdit ? siteEditing : null}
             canEdit={canEdit}
+            selfHosted={selfHosted}
             onBack={() => setPanel("main")}
             onEdit={(s) => {
               if (!canEdit) return;
@@ -306,7 +363,7 @@ export function PondApp() {
             onCloseEdit={() => setSiteEditing(null)}
             onSaved={() => {
               setSiteEditing(null);
-              invalidate();
+              void publish();
             }}
           />
         ) : null}
@@ -354,7 +411,7 @@ export function PondApp() {
           onSaved={() => {
             setEntryOpen(false);
             setEditing(null);
-            invalidate();
+            void publish();
           }}
         />
       ) : null}
@@ -440,20 +497,16 @@ function MainPanel({
   siteFilter,
   loading,
   canEdit,
-  selfHosted,
   onEdit,
   onDelete,
-  onImported,
 }: {
   sites: Site[];
   readings: Reading[];
   siteFilter: SiteFilter;
   loading: boolean;
   canEdit: boolean;
-  selfHosted: boolean;
   onEdit: (r: Reading) => void;
   onDelete: (id: string) => void;
-  onImported: () => void;
 }) {
   const sitesToShow = siteFilter === "all" ? sites : sites.filter((s) => s.id === siteFilter);
   const siteById = useMemo(() => new Map(sites.map((s) => [s.id, s])), [sites]);
@@ -468,7 +521,6 @@ function MainPanel({
 
   return (
     <>
-      <BackupCard canEdit={canEdit} selfHosted={selfHosted} onImported={onImported} />
       <div className="mb-1 flex items-center justify-between gap-2 px-1">
         <p className="text-[0.78rem] font-bold tracking-wide text-muted-foreground uppercase">
           Most Recent
@@ -479,7 +531,7 @@ function MainPanel({
       </div>
       {!canEdit ? (
         <p className="mb-2.5 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-          View only — sign in as operator to add or edit readings.
+          View only. You see every pond and reading the operator saves, including on another phone.
         </p>
       ) : null}
 
@@ -539,7 +591,10 @@ function MainPanel({
         })}
       </div>
 
-      <SectionTitle>{historyTitle}</SectionTitle>
+      <SectionTitle>
+        {historyTitle}
+        {history.length ? ` · ${history.length}` : ""}
+      </SectionTitle>
       {history.length === 0 ? (
         <div className="rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-border">
           No entries yet.{canEdit ? " Tap + to add one." : ""}
@@ -748,6 +803,7 @@ function SitesPanel({
   sites,
   editing,
   canEdit,
+  selfHosted,
   onBack,
   onEdit,
   onCloseEdit,
@@ -756,6 +812,7 @@ function SitesPanel({
   sites: Site[];
   editing: Site | null;
   canEdit: boolean;
+  selfHosted: boolean;
   onBack: () => void;
   onEdit: (s: Site) => void;
   onCloseEdit: () => void;
@@ -814,6 +871,8 @@ function SitesPanel({
       >
         ← Back to Readings
       </button>
+      <h2 className="mb-2 px-1 text-lg font-semibold text-primary-dark">Settings</h2>
+      <BackupCard canEdit={canEdit} selfHosted={selfHosted} onImported={onSaved} />
       {canEdit ? (
       <div className="rounded-xl bg-card p-4 shadow-border">
         <h2 className="mb-3 text-[1.05rem] font-semibold text-primary-dark">Add New Site</h2>

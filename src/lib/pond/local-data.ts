@@ -10,9 +10,9 @@ export type LocalSession = {
   name: string;
 };
 
-type Store = { sites: Site[]; readings: Reading[] };
+export type PondStore = { sites: Site[]; readings: Reading[]; updatedAt?: string };
 
-function empty(): Store {
+function empty(): PondStore {
   return { sites: [], readings: [] };
 }
 
@@ -38,7 +38,7 @@ export function clearLocalSession() {
   localStorage.removeItem(SESSION_KEY);
 }
 
-export function loadPond(): Store {
+export function loadPond(): PondStore {
   if (typeof window === "undefined") return empty();
   try {
     const raw = localStorage.getItem(DATA_KEY);
@@ -47,7 +47,7 @@ export function loadPond(): Store {
       localStorage.setItem(DATA_KEY, JSON.stringify(seeded));
       return seeded;
     }
-    const parsed = JSON.parse(raw) as Store;
+    const parsed = JSON.parse(raw) as PondStore;
     if (!Array.isArray(parsed.sites) || !Array.isArray(parsed.readings)) {
       const seeded = buildInitialPond("local");
       localStorage.setItem(DATA_KEY, JSON.stringify(seeded));
@@ -59,8 +59,21 @@ export function loadPond(): Store {
   }
 }
 
-function savePond(store: Store) {
+function savePond(store: PondStore) {
+  store.updatedAt = new Date().toISOString();
   localStorage.setItem(DATA_KEY, JSON.stringify(store));
+}
+
+/** Replace the on-phone copy with the shared log without bumping the timestamp. */
+export function replacePond(store: PondStore) {
+  localStorage.setItem(
+    DATA_KEY,
+    JSON.stringify({
+      sites: store.sites,
+      readings: store.readings,
+      updatedAt: store.updatedAt,
+    }),
+  );
 }
 
 function newId() {
@@ -171,6 +184,7 @@ export function localExportPond() {
     app: "YBP PondWatch",
     version: 1,
     exportedAt: new Date().toISOString(),
+    updatedAt: store.updatedAt,
     account,
     sites: store.sites,
     readings: [...store.readings].sort((a, b) => a.ts.localeCompare(b.ts)),
@@ -178,6 +192,7 @@ export function localExportPond() {
 }
 
 export function localImportPond(data: { sites: Site[]; readings: Reading[] }) {
-  savePond({ sites: data.sites, readings: data.readings });
+  const store = { sites: data.sites, readings: data.readings, updatedAt: new Date().toISOString() };
+  localStorage.setItem(DATA_KEY, JSON.stringify(store));
   return { sites: data.sites.length, readings: data.readings.length };
 }

@@ -1,12 +1,12 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { a as require_jsx_runtime, o as require_react } from "../_libs/react+tanstack__react-query.mjs";
 import { b as Navigate, x as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
-import { n as GUEST_PASSWORD, r as GUEST_USERNAME, s as resolveLogin } from "./seed-CUsEOcWR.mjs";
-import { g as isSelfHosted, h as writeLocalSession, r as signIn, t as authClient } from "./client-DCVXDzuy.mjs";
+import { c as resolveLogin, n as GUEST_PASSWORD, r as GUEST_USERNAME } from "./seed-Dkn9V6h0.mjs";
+import { _ as isSelfHosted, g as writeLocalSession, r as signIn, t as authClient } from "./client-DswChm4B.mjs";
 import { t as GROK_PROVIDERS } from "./server-gElLzXlW.mjs";
-import { n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-BTNnTd5E.mjs";
+import { n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-ufpIXL6F.mjs";
 import { u as Droplets } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/login-C78BI1EW.js
+//#region node_modules/.nitro/vite/services/ssr/assets/login-B8pd-Tj5.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function Login() {

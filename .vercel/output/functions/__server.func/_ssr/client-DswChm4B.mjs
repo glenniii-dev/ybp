@@ -3,10 +3,10 @@ import { o as require_react } from "../_libs/react+tanstack__react-query.mjs";
 import { s as __exportAll } from "./ssr.mjs";
 import { an as createFetch, nn as capitalizeFirstLetter, on as isSafeUrlScheme, rn as toKebabCase } from "../_libs/@better-auth/core+[...].mjs";
 import { n as PACKAGE_VERSION, r as getBaseURL, t as GENERIC_OAUTH_ERROR_CODES } from "./url-DwGxbmbA.mjs";
-import { i as buildInitialPond } from "./seed-CUsEOcWR.mjs";
+import { a as buildInitialPond } from "./seed-Dkn9V6h0.mjs";
 import { a as atom, i as onSet, n as STORE_UNMOUNT_DELAY, r as onMount, t as listenKeys } from "../_libs/nanostores.mjs";
 import { n as defu } from "../_libs/defu.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/client-DCVXDzuy.js
+//#region node_modules/.nitro/vite/services/ssr/assets/client-DswChm4B.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var genericOAuthClient = () => {
 	return {
@@ -924,7 +924,16 @@ function loadPond() {
 	}
 }
 function savePond(store) {
+	store.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
 	localStorage.setItem(DATA_KEY, JSON.stringify(store));
+}
+/** Replace the on-phone copy with the shared log without bumping the timestamp. */
+function replacePond(store) {
+	localStorage.setItem(DATA_KEY, JSON.stringify({
+		sites: store.sites,
+		readings: store.readings,
+		updatedAt: store.updatedAt
+	}));
 }
 function newId() {
 	return crypto.randomUUID();
@@ -998,16 +1007,19 @@ function localExportPond() {
 		app: "YBP PondWatch",
 		version: 1,
 		exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+		updatedAt: store.updatedAt,
 		account,
 		sites: store.sites,
 		readings: [...store.readings].sort((a, b) => a.ts.localeCompare(b.ts))
 	};
 }
 function localImportPond(data) {
-	savePond({
+	const store = {
 		sites: data.sites,
-		readings: data.readings
-	});
+		readings: data.readings,
+		updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+	};
+	localStorage.setItem(DATA_KEY, JSON.stringify(store));
 	return {
 		sites: data.sites.length,
 		readings: data.readings.length
@@ -1194,4 +1206,4 @@ async function signOut(redirectTo = "/") {
 	});
 }
 //#endregion
-export { loadPond as a, localDeleteReading as c, localImportPond as d, localUpdateReading as f, isSelfHosted as g, writeLocalSession as h, signOut as i, localDeleteSite as l, readLocalSession as m, client_exports as n, localAddReading as o, localUpdateSite as p, signIn as r, localAddSite as s, authClient as t, localExportPond as u };
+export { isSelfHosted as _, loadPond as a, localDeleteReading as c, localImportPond as d, localUpdateReading as f, writeLocalSession as g, replacePond as h, signOut as i, localDeleteSite as l, readLocalSession as m, client_exports as n, localAddReading as o, localUpdateSite as p, signIn as r, localAddSite as s, authClient as t, localExportPond as u };

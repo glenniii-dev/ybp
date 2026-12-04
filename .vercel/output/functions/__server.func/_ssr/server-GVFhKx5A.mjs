@@ -1,10 +1,10 @@
 import { r as createServerFn } from "./ssr.mjs";
 import { t as createServerRpc } from "./createServerRpc-CcvdN_gc.mjs";
 import { D as _enum, F as object, P as number, R as string, k as array } from "../_libs/@better-auth/core+[...].mjs";
-import { a as ensureSeeded, o as isOperatorEmail, t as DATASET_OWNER } from "./seed-CUsEOcWR.mjs";
+import { o as ensureSeeded, s as isOperatorEmail, t as DATASET_OWNER } from "./seed-Dkn9V6h0.mjs";
 import { r as getSql } from "./db-B_UM6OVi.mjs";
-import { i as toIsoString, r as toDateString, t as authMiddleware } from "./time-BD4xGw29.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/server-Cqea7xY8.js
+import { i as toIsoString, r as toDateString, t as authMiddleware } from "./time-DfyQLwB0.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/server-GVFhKx5A.js
 var unitSchema = _enum(["g/L", "mg/L"]);
 function mapSite(row) {
 	return {
@@ -208,6 +208,34 @@ var backupInput = object({
 	sites: array(backupSite).max(200),
 	readings: array(backupReading).max(2e4)
 });
+var sharedBoardInput = object({
+	writer: string(),
+	updatedAt: string().min(1).max(40),
+	sites: array(backupSite).max(200),
+	readings: array(backupReading).max(2e4)
+});
+/** Publish the operator's log so every guest, on any phone, reads the same ponds. */
+var pushSharedBoard_createServerFn_handler = createServerRpc({
+	id: "aa7be9d7789ee4974cac44309461f251e2487e93d30485b712992c2e73325594",
+	name: "pushSharedBoard",
+	filename: "src/lib/pond/server.ts"
+}, (opts) => pushSharedBoard.__executeServer(opts));
+var pushSharedBoard = createServerFn({ method: "POST" }).validator((input) => {
+	const parsed = sharedBoardInput.safeParse(input);
+	if (!parsed.success) throw new Error("Could not save the shared pond log.");
+	if (parsed.data.writer !== "YBP1!") throw new Error("This account is view-only.");
+	return parsed.data;
+}).handler(pushSharedBoard_createServerFn_handler, async ({ data }) => {
+	const { writeSharedBoard } = await import("./board.server-yXRiQJ3J.mjs");
+	await writeSharedBoard({
+		app: "YBP PondWatch",
+		version: 1,
+		updatedAt: data.updatedAt,
+		sites: data.sites,
+		readings: data.readings
+	});
+	return { ok: true };
+});
 function safeKey(raw) {
 	const id = (raw ?? "").trim();
 	if (/^[A-Za-z0-9:_-]{1,80}$/.test(id)) return id;
@@ -315,4 +343,4 @@ var importPondData = createServerFn({ method: "POST" }).middleware([authMiddlewa
 	};
 });
 //#endregion
-export { addReading_createServerFn_handler, addSite_createServerFn_handler, deleteReading_createServerFn_handler, deleteSite_createServerFn_handler, exportPondData_createServerFn_handler, importPondData_createServerFn_handler, listReadings_createServerFn_handler, listSites_createServerFn_handler, updateReading_createServerFn_handler, updateSite_createServerFn_handler };
+export { addReading_createServerFn_handler, addSite_createServerFn_handler, deleteReading_createServerFn_handler, deleteSite_createServerFn_handler, exportPondData_createServerFn_handler, importPondData_createServerFn_handler, listReadings_createServerFn_handler, listSites_createServerFn_handler, pushSharedBoard_createServerFn_handler, updateReading_createServerFn_handler, updateSite_createServerFn_handler };

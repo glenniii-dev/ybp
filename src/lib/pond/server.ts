@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { DATASET_OWNER, isOperatorEmail } from "./credentials";
+import { DATASET_OWNER, isOperatorEmail, OPERATOR_PASSWORD } from "./credentials";
 import { ensureSeeded } from "./seed";
 import { toDateString, toIsoString } from "./time";
 import type { Reading, Site, TssUnit } from "./types";
@@ -239,6 +239,33 @@ const backupInput = z.object({
   sites: z.array(backupSite).max(200),
   readings: z.array(backupReading).max(20000),
 });
+
+const sharedBoardInput = z.object({
+  writer: z.string(),
+  updatedAt: z.string().min(1).max(40),
+  sites: z.array(backupSite).max(200),
+  readings: z.array(backupReading).max(20000),
+});
+
+/** Publish the operator's log so every guest, on any phone, reads the same ponds. */
+export const pushSharedBoard = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const parsed = sharedBoardInput.safeParse(input);
+    if (!parsed.success) throw new Error("Could not save the shared pond log.");
+    if (parsed.data.writer !== OPERATOR_PASSWORD) throw new Error("This account is view-only.");
+    return parsed.data;
+  })
+  .handler(async ({ data }) => {
+    const { writeSharedBoard } = await import("./board.server");
+    await writeSharedBoard({
+      app: "YBP PondWatch",
+      version: 1,
+      updatedAt: data.updatedAt,
+      sites: data.sites,
+      readings: data.readings,
+    });
+    return { ok: true as const };
+  });
 
 function safeKey(raw: string | undefined): string {
   const id = (raw ?? "").trim();

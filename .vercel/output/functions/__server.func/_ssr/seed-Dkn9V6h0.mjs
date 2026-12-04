@@ -1,4 +1,5 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/seed-CUsEOcWR.js
+//#region node_modules/.nitro/vite/services/ssr/assets/seed-Dkn9V6h0.js
+var OPERATOR_PASSWORD = "YBP1!";
 var OPERATOR_EMAIL = "ybp@pondwatch.local";
 var OPERATOR_AUTH_PASSWORD = "YBP1!PondWatch";
 var OPERATOR_DISPLAY_NAME = "YBP Operator";
@@ -284,4 +285,4 @@ async function ensureSeeded(sql, userId) {
 	}
 }
 //#endregion
-export { ensureSeeded as a, buildInitialPond as i, GUEST_PASSWORD as n, isOperatorEmail as o, GUEST_USERNAME as r, resolveLogin as s, DATASET_OWNER as t };
+export { buildInitialPond as a, resolveLogin as c, OPERATOR_PASSWORD as i, GUEST_PASSWORD as n, ensureSeeded as o, GUEST_USERNAME as r, isOperatorEmail as s, DATASET_OWNER as t };

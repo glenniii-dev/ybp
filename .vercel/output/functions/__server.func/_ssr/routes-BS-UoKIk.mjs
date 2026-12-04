@@ -3,14 +3,14 @@ import { a as require_jsx_runtime, i as useQueryClient, n as useQuery, o as requ
 import { b as Navigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { r as createServerFn } from "./ssr.mjs";
 import { D as _enum, F as object, P as number, R as string, k as array } from "../_libs/@better-auth/core+[...].mjs";
-import { o as isOperatorEmail } from "./seed-CUsEOcWR.mjs";
-import { a as loadPond, c as localDeleteReading, d as localImportPond, f as localUpdateReading, g as isSelfHosted, i as signOut, l as localDeleteSite, o as localAddReading, p as localUpdateSite, s as localAddSite, u as localExportPond } from "./client-DCVXDzuy.mjs";
-import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-BTNnTd5E.mjs";
+import { i as OPERATOR_PASSWORD, s as isOperatorEmail } from "./seed-Dkn9V6h0.mjs";
+import { _ as isSelfHosted, a as loadPond, c as localDeleteReading, d as localImportPond, f as localUpdateReading, h as replacePond, i as signOut, l as localDeleteSite, o as localAddReading, p as localUpdateSite, s as localAddSite, u as localExportPond } from "./client-DswChm4B.mjs";
+import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-ufpIXL6F.mjs";
 import { a as Printer, c as LayoutGrid, d as Download, f as Copy, i as Settings, l as FileText, o as Plus, r as Trash2, s as Pencil, t as Upload, u as Droplets } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as createSsrRpc } from "./router-uVGTU4mN.mjs";
-import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-BD4xGw29.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BLUWfdMx.js
+import { n as createSsrRpc } from "./router-DNaJdEMz.mjs";
+import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-DfyQLwB0.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BS-UoKIk.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -73,6 +73,62 @@ function UserButton() {
 		]
 	});
 }
+/** Public read URL. Writes go through the server so the edit key stays off the page. */
+var BOARD_URL = "https://j.jstash.app/mTcIWNXoNexzDgsVhiFLUQ";
+var BOARD_BACKUP_URL = "https://raw.githubusercontent.com/glenniii-dev/ybp/main/data/pond.json";
+function stamp(value) {
+	const n = Date.parse(value || "");
+	return Number.isNaN(n) ? 0 : n;
+}
+function isStore(value) {
+	if (!value || typeof value !== "object") return false;
+	const row = value;
+	return Array.isArray(row.sites) && Array.isArray(row.readings);
+}
+async function fetchBoard() {
+	const urls = [`${BOARD_URL}?t=${Date.now()}`, `${BOARD_BACKUP_URL}?t=${Date.now()}`];
+	for (const url of urls) try {
+		const res = await fetch(url);
+		if (!res.ok) continue;
+		const data = await res.json();
+		if (isStore(data)) return data;
+	} catch {}
+	return null;
+}
+/**
+* Guest always prefers the shared log when it is newer.
+* An older shared copy must not wipe readings that only exist on this phone.
+*/
+function reconcile(local, remote, canEdit) {
+	const localAt = stamp(local.updatedAt);
+	const remoteAt = stamp(remote.updatedAt);
+	const localThicker = local.readings.length > remote.readings.length || local.sites.length > remote.sites.length;
+	if (!local.updatedAt && localThicker) {
+		if (!canEdit) return {
+			action: "keep",
+			store: local
+		};
+		return {
+			action: "push",
+			store: {
+				...local,
+				updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+			}
+		};
+	}
+	if (remoteAt > localAt) return {
+		action: "pull",
+		store: remote
+	};
+	if (canEdit && localAt > remoteAt) return {
+		action: "push",
+		store: local
+	};
+	return {
+		action: "keep",
+		store: local
+	};
+}
 var unitSchema = _enum(["g/L", "mg/L"]);
 var listSites = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("53aa27e6e2e73ca3eb1b03bda203a34a45affbbc241d84fce7c90b9c7241ab09"));
 var listReadings = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("6221ad285684bc437944cacb9157b4664428b858257bbb97c04fefc815df7b1c"));
@@ -119,6 +175,19 @@ var backupInput = object({
 	sites: array(backupSite).max(200),
 	readings: array(backupReading).max(2e4)
 });
+var sharedBoardInput = object({
+	writer: string(),
+	updatedAt: string().min(1).max(40),
+	sites: array(backupSite).max(200),
+	readings: array(backupReading).max(2e4)
+});
+/** Publish the operator's log so every guest, on any phone, reads the same ponds. */
+var pushSharedBoard = createServerFn({ method: "POST" }).validator((input) => {
+	const parsed = sharedBoardInput.safeParse(input);
+	if (!parsed.success) throw new Error("Could not save the shared pond log.");
+	if (parsed.data.writer !== "YBP1!") throw new Error("This account is view-only.");
+	return parsed.data;
+}).handler(createSsrRpc("aa7be9d7789ee4974cac44309461f251e2487e93d30485b712992c2e73325594"));
 var exportPondData = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("8e79f162a4cf3c9583222dea0385e8a294163b03ae33f07f079fa526a3e3928c"));
 var importPondData = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => {
 	const parsed = backupInput.safeParse(input);
@@ -232,7 +301,7 @@ function BackupCard({ canEdit, selfHosted, onImported }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-1 text-xs leading-snug text-muted-foreground",
-				children: canEdit ? selfHosted ? "Export every pond and reading saved in this browser. Import replaces what is on this phone." : "Export every pond and reading on this account. Import replaces what is stored now." : "Download a copy of every pond and reading. Import is for the operator account only."
+				children: canEdit ? "Export every pond and reading. Import replaces the shared log, so guest phones see the file too." : "Download a copy of the shared log. Import is for the operator account only."
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "mt-3 flex flex-wrap gap-2",
@@ -283,15 +352,16 @@ function usePondData() {
 		queryFn: () => listReadings(),
 		enabled: !selfHosted
 	});
+	const refresh = (0, import_react.useCallback)(() => {
+		if (isSelfHosted()) setRev((n) => n + 1);
+	}, []);
 	return {
 		selfHosted,
 		sites: selfHosted ? local?.sites ?? [] : sitesQuery.data ?? [],
 		readings: selfHosted ? local?.readings ?? [] : readingsQuery.data ?? [],
 		isLoading: selfHosted ? false : sitesQuery.isLoading || readingsQuery.isLoading,
 		error: selfHosted ? null : sitesQuery.error || readingsQuery.error,
-		refresh() {
-			if (selfHosted) setRev((n) => n + 1);
-		}
+		refresh
 	};
 }
 function PondApp() {
@@ -308,6 +378,54 @@ function PondApp() {
 		if (selfHosted) refresh();
 		else qc.invalidateQueries({ queryKey: pondKeys.all });
 	}
+	async function publish() {
+		invalidate();
+		if (!canEdit || !isSelfHosted()) return;
+		const store = loadPond();
+		if (!store.updatedAt) return;
+		try {
+			await pushSharedBoard({ data: {
+				writer: OPERATOR_PASSWORD,
+				updatedAt: store.updatedAt,
+				sites: store.sites,
+				readings: store.readings
+			} });
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : "Saved here, but the shared log did not update");
+		}
+	}
+	(0, import_react.useEffect)(() => {
+		if (!isSelfHosted()) return;
+		let stop = false;
+		async function pull() {
+			const remote = await fetchBoard();
+			if (stop || !remote) return;
+			const decision = reconcile(loadPond(), remote, canEdit);
+			if (decision.action === "pull") {
+				replacePond(decision.store);
+				if (!stop) refresh();
+			} else if (decision.action === "push") {
+				replacePond(decision.store);
+				try {
+					await pushSharedBoard({ data: {
+						writer: OPERATOR_PASSWORD,
+						updatedAt: decision.store.updatedAt || (/* @__PURE__ */ new Date()).toISOString(),
+						sites: decision.store.sites,
+						readings: decision.store.readings
+					} });
+					if (!stop) refresh();
+				} catch {}
+			}
+		}
+		pull();
+		const timer = window.setInterval(() => void pull(), 2e4);
+		window.addEventListener("focus", pull);
+		return () => {
+			stop = true;
+			window.clearInterval(timer);
+			window.removeEventListener("focus", pull);
+		};
+	}, [canEdit, refresh]);
 	function openAdd() {
 		setEditing(null);
 		setEntryOpen(true);
@@ -341,7 +459,7 @@ function PondApp() {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, {
 								variant: "ghost",
 								size: "iconSm",
-								title: canEdit ? "Manage sites" : "View sites",
+								title: "Settings",
 								onClick: () => setPanel("sites"),
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, { className: "size-5" })
 							}),
@@ -369,7 +487,6 @@ function PondApp() {
 						siteFilter,
 						loading: isLoading,
 						canEdit,
-						selfHosted,
 						onEdit: (r) => {
 							if (!canEdit) return;
 							setEditing(r);
@@ -380,15 +497,15 @@ function PondApp() {
 							if (!confirm("Delete this entry?")) return;
 							if (selfHosted) localDeleteReading(id);
 							else await deleteReading({ data: { id } });
-							invalidate();
+							publish();
 							toast.success("Entry deleted");
-						},
-						onImported: invalidate
+						}
 					}) : null,
 					panel === "sites" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SitesPanel, {
 						sites,
 						editing: canEdit ? siteEditing : null,
 						canEdit,
+						selfHosted,
 						onBack: () => setPanel("main"),
 						onEdit: (s) => {
 							if (!canEdit) return;
@@ -397,7 +514,7 @@ function PondApp() {
 						onCloseEdit: () => setSiteEditing(null),
 						onSaved: () => {
 							setSiteEditing(null);
-							invalidate();
+							publish();
 						}
 					}) : null,
 					panel === "report" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReportPanel, {
@@ -441,7 +558,7 @@ function PondApp() {
 				onSaved: () => {
 					setEntryOpen(false);
 					setEditing(null);
-					invalidate();
+					publish();
 				}
 			}) : null
 		]
@@ -493,7 +610,7 @@ function LevelValue({ site, level }) {
 		]
 	});
 }
-function MainPanel({ sites, readings, siteFilter, loading, canEdit, selfHosted, onEdit, onDelete, onImported }) {
+function MainPanel({ sites, readings, siteFilter, loading, canEdit, onEdit, onDelete }) {
 	const sitesToShow = siteFilter === "all" ? sites : sites.filter((s) => s.id === siteFilter);
 	const siteById = (0, import_react.useMemo)(() => new Map(sites.map((s) => [s.id, s])), [sites]);
 	const history = (0, import_react.useMemo)(() => {
@@ -501,11 +618,6 @@ function MainPanel({ sites, readings, siteFilter, loading, canEdit, selfHosted, 
 	}, [readings, siteFilter]);
 	const historyTitle = siteFilter === "all" ? "All History" : `${siteById.get(siteFilter)?.name ?? ""} History`;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackupCard, {
-			canEdit,
-			selfHosted,
-			onImported
-		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mb-1 flex items-center justify-between gap-2 px-1",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -518,7 +630,7 @@ function MainPanel({ sites, readings, siteFilter, loading, canEdit, selfHosted, 
 		}),
 		!canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mb-2.5 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground",
-			children: "View only — sign in as operator to add or edit readings."
+			children: "View only. You see every pond and reading the operator saves, including on another phone."
 		}) : null,
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "grid grid-cols-1 gap-2.5 sm:grid-cols-2",
@@ -579,7 +691,7 @@ function MainPanel({ sites, readings, siteFilter, loading, canEdit, selfHosted, 
 				})
 			]
 		}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionTitle, { children: historyTitle }),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(SectionTitle, { children: [historyTitle, history.length ? ` · ${history.length}` : ""] }),
 		history.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "rounded-xl bg-card p-8 text-center text-sm text-muted-foreground shadow-border",
 			children: ["No entries yet.", canEdit ? " Tap + to add one." : ""]
@@ -801,7 +913,7 @@ function EntryModal({ sites, currentSiteId, editing, onClose, onSaved }) {
 		})
 	});
 }
-function SitesPanel({ sites, editing, canEdit, onBack, onEdit, onCloseEdit, onSaved }) {
+function SitesPanel({ sites, editing, canEdit, selfHosted, onBack, onEdit, onCloseEdit, onSaved }) {
 	const [name, setName] = (0, import_react.useState)("");
 	const [unit, setUnit] = (0, import_react.useState)("mg/L");
 	const [mod, setMod] = (0, import_react.useState)("");
@@ -845,6 +957,15 @@ function SitesPanel({ sites, editing, canEdit, onBack, onEdit, onCloseEdit, onSa
 			onClick: onBack,
 			className: "mb-3 px-1 text-sm font-semibold text-primary",
 			children: "← Back to Readings"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+			className: "mb-2 px-1 text-lg font-semibold text-primary-dark",
+			children: "Settings"
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackupCard, {
+			canEdit,
+			selfHosted,
+			onImported: onSaved
 		}),
 		canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "rounded-xl bg-card p-4 shadow-border",
