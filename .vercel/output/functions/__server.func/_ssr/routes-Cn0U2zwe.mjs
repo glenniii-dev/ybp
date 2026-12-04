@@ -8,9 +8,9 @@ import { _ as isSelfHosted, a as loadPond, c as localDeleteReading, d as localIm
 import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-ufpIXL6F.mjs";
 import { a as Printer, c as LayoutGrid, d as Download, f as Copy, i as Settings, l as FileText, o as Plus, r as Trash2, s as Pencil, t as Upload, u as Droplets } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as createSsrRpc } from "./router-DNaJdEMz.mjs";
+import { n as createSsrRpc } from "./router-MgJBUbRp.mjs";
 import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-DfyQLwB0.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BS-UoKIk.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-Cn0U2zwe.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -73,27 +73,9 @@ function UserButton() {
 		]
 	});
 }
-/** Public read URL. Writes go through the server so the edit key stays off the page. */
-var BOARD_URL = "https://j.jstash.app/mTcIWNXoNexzDgsVhiFLUQ";
-var BOARD_BACKUP_URL = "https://raw.githubusercontent.com/glenniii-dev/ybp/main/data/pond.json";
 function stamp(value) {
 	const n = Date.parse(value || "");
 	return Number.isNaN(n) ? 0 : n;
-}
-function isStore(value) {
-	if (!value || typeof value !== "object") return false;
-	const row = value;
-	return Array.isArray(row.sites) && Array.isArray(row.readings);
-}
-async function fetchBoard() {
-	const urls = [`${BOARD_URL}?t=${Date.now()}`, `${BOARD_BACKUP_URL}?t=${Date.now()}`];
-	for (const url of urls) try {
-		const res = await fetch(url);
-		if (!res.ok) continue;
-		const data = await res.json();
-		if (isStore(data)) return data;
-	} catch {}
-	return null;
 }
 /**
 * Guest always prefers the shared log when it is newer.
@@ -181,6 +163,8 @@ var sharedBoardInput = object({
 	sites: array(backupSite).max(200),
 	readings: array(backupReading).max(2e4)
 });
+/** Read the shared log on the server. A browser fetch gets a stale cached copy. */
+var pullSharedBoard = createServerFn({ method: "GET" }).handler(createSsrRpc("811470b75e04a33df408b76325663f1b675f7ca9d7a49bb7179fcd7f06171eb4"));
 /** Publish the operator's log so every guest, on any phone, reads the same ponds. */
 var pushSharedBoard = createServerFn({ method: "POST" }).validator((input) => {
 	const parsed = sharedBoardInput.safeParse(input);
@@ -398,7 +382,7 @@ function PondApp() {
 		if (!isSelfHosted()) return;
 		let stop = false;
 		async function pull() {
-			const remote = await fetchBoard();
+			const remote = await pullSharedBoard();
 			if (stop || !remote) return;
 			const decision = reconcile(loadPond(), remote, canEdit);
 			if (decision.action === "pull") {

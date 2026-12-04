@@ -247,6 +247,21 @@ const sharedBoardInput = z.object({
   readings: z.array(backupReading).max(20000),
 });
 
+/** Read the shared log on the server. A browser fetch gets a stale cached copy. */
+export const pullSharedBoard = createServerFn({ method: "GET" }).handler(async () => {
+  const res = await fetch("https://j.jstash.app/mTcIWNXoNexzDgsVhiFLUQ", { cache: "no-store" });
+  if (!res.ok) return null;
+  const data: unknown = await res.json();
+  if (!data || typeof data !== "object") return null;
+  const row = data as { sites?: unknown; readings?: unknown; updatedAt?: unknown };
+  if (!Array.isArray(row.sites) || !Array.isArray(row.readings)) return null;
+  return {
+    sites: row.sites as Site[],
+    readings: row.readings as Reading[],
+    updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : undefined,
+  };
+});
+
 /** Publish the operator's log so every guest, on any phone, reads the same ponds. */
 export const pushSharedBoard = createServerFn({ method: "POST" })
   .validator((input: unknown) => {

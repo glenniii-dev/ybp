@@ -4,7 +4,7 @@ import { D as _enum, F as object, P as number, R as string, k as array } from ".
 import { o as ensureSeeded, s as isOperatorEmail, t as DATASET_OWNER } from "./seed-Dkn9V6h0.mjs";
 import { r as getSql } from "./db-B_UM6OVi.mjs";
 import { i as toIsoString, r as toDateString, t as authMiddleware } from "./time-DfyQLwB0.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/server-GVFhKx5A.js
+//#region node_modules/.nitro/vite/services/ssr/assets/server-BeswBlmz.js
 var unitSchema = _enum(["g/L", "mg/L"]);
 function mapSite(row) {
 	return {
@@ -214,7 +214,25 @@ var sharedBoardInput = object({
 	sites: array(backupSite).max(200),
 	readings: array(backupReading).max(2e4)
 });
-/** Publish the operator's log so every guest, on any phone, reads the same ponds. */
+/** Read the shared log on the server. A browser fetch gets a stale cached copy. */
+var pullSharedBoard_createServerFn_handler = createServerRpc({
+	id: "811470b75e04a33df408b76325663f1b675f7ca9d7a49bb7179fcd7f06171eb4",
+	name: "pullSharedBoard",
+	filename: "src/lib/pond/server.ts"
+}, (opts) => pullSharedBoard.__executeServer(opts));
+var pullSharedBoard = createServerFn({ method: "GET" }).handler(pullSharedBoard_createServerFn_handler, async () => {
+	const res = await fetch("https://j.jstash.app/mTcIWNXoNexzDgsVhiFLUQ", { cache: "no-store" });
+	if (!res.ok) return null;
+	const data = await res.json();
+	if (!data || typeof data !== "object") return null;
+	const row = data;
+	if (!Array.isArray(row.sites) || !Array.isArray(row.readings)) return null;
+	return {
+		sites: row.sites,
+		readings: row.readings,
+		updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : void 0
+	};
+});
 var pushSharedBoard_createServerFn_handler = createServerRpc({
 	id: "aa7be9d7789ee4974cac44309461f251e2487e93d30485b712992c2e73325594",
 	name: "pushSharedBoard",
@@ -343,4 +361,4 @@ var importPondData = createServerFn({ method: "POST" }).middleware([authMiddlewa
 	};
 });
 //#endregion
-export { addReading_createServerFn_handler, addSite_createServerFn_handler, deleteReading_createServerFn_handler, deleteSite_createServerFn_handler, exportPondData_createServerFn_handler, importPondData_createServerFn_handler, listReadings_createServerFn_handler, listSites_createServerFn_handler, pushSharedBoard_createServerFn_handler, updateReading_createServerFn_handler, updateSite_createServerFn_handler };
+export { addReading_createServerFn_handler, addSite_createServerFn_handler, deleteReading_createServerFn_handler, deleteSite_createServerFn_handler, exportPondData_createServerFn_handler, importPondData_createServerFn_handler, listReadings_createServerFn_handler, listSites_createServerFn_handler, pullSharedBoard_createServerFn_handler, pushSharedBoard_createServerFn_handler, updateReading_createServerFn_handler, updateSite_createServerFn_handler };

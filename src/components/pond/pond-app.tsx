@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { OPERATOR_PASSWORD, isOperatorEmail } from "@/lib/pond/credentials";
-import { fetchBoard, reconcile } from "@/lib/pond/board";
+import { reconcile } from "@/lib/pond/board";
 import { isSelfHosted } from "@/lib/pond/host";
 import {
   localAddReading,
@@ -45,6 +45,7 @@ import {
   listReadings,
   listSites,
   pushSharedBoard,
+  pullSharedBoard,
   updateReading,
   updateSite,
 } from "@/lib/pond/server";
@@ -243,7 +244,7 @@ export function PondApp() {
     if (!isSelfHosted()) return;
     let stop = false;
     async function pull() {
-      const remote = await fetchBoard();
+      const remote = await pullSharedBoard();
       if (stop || !remote) return;
       const decision = reconcile(loadPond(), remote, canEdit);
       if (decision.action === "pull") {
