@@ -538,7 +538,7 @@ function MainPanel({
       </div>
       {!canEdit ? (
         <p className="mb-2.5 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-          View only. You see every pond and reading the operator saves, including on another phone.
+          View only
         </p>
       ) : null}
 

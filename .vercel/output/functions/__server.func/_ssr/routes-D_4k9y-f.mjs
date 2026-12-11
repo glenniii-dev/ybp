@@ -8,9 +8,9 @@ import { _ as isSelfHosted, a as loadPond, c as localDeleteReading, d as localIm
 import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-ufpIXL6F.mjs";
 import { a as Printer, c as LayoutGrid, d as Download, f as Copy, i as Settings, l as FileText, o as Plus, r as Trash2, s as Pencil, t as Upload, u as Droplets } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as createSsrRpc } from "./router-D4ZY7OX7.mjs";
+import { n as createSsrRpc } from "./router-BSRbY47h.mjs";
 import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-DfyQLwB0.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-Vdq15wZy.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-D_4k9y-f.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -623,7 +623,7 @@ function MainPanel({ sites, readings, siteFilter, loading, canEdit, onEdit, onDe
 		}),
 		!canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 			className: "mb-2.5 rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground",
-			children: "View only. You see every pond and reading the operator saves, including on another phone."
+			children: "View only"
 		}) : null,
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "grid grid-cols-1 gap-2.5 sm:grid-cols-2",
