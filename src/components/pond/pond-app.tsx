@@ -397,6 +397,12 @@ export function PondApp() {
               }}
             />
           ))}
+          <NavTab
+            active={panel === "sites"}
+            icon={<Settings className="mx-auto size-4" />}
+            label="Settings"
+            onClick={() => setPanel("sites")}
+          />
         </div>
       </nav>
 

@@ -8,9 +8,9 @@ import { _ as isSelfHosted, a as loadPond, c as localDeleteReading, d as localIm
 import { a as useCurrentUser, i as cn, n as Input, o as useCurrentUserState, r as Label, t as Button } from "./label-ufpIXL6F.mjs";
 import { a as Printer, c as LayoutGrid, d as Download, f as Copy, i as Settings, l as FileText, o as Plus, r as Trash2, s as Pencil, t as Upload, u as Droplets } from "../_libs/lucide-react.mjs";
 import { n as toast } from "../_libs/sonner.mjs";
-import { n as createSsrRpc } from "./router-MgJBUbRp.mjs";
+import { n as createSsrRpc } from "./router-D4ZY7OX7.mjs";
 import { a as todayEST, n as formatTimestamp, t as authMiddleware } from "./time-DfyQLwB0.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-Cn0U2zwe.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-Vdq15wZy.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -512,23 +512,32 @@ function PondApp() {
 				className: "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgb(26_46_34_/_0.06)] print:hidden",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "mx-auto flex max-w-3xl overflow-x-auto",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavTab, {
-						active: siteFilter === "all" && panel === "main",
-						icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutGrid, { className: "mx-auto size-4" }),
-						label: "All",
-						onClick: () => {
-							setSiteFilter("all");
-							setPanel("main");
-						}
-					}), sites.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavTab, {
-						active: siteFilter === s.id && panel === "main",
-						icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Droplets, { className: "mx-auto size-4" }),
-						label: s.name.length > 10 ? `${s.name.slice(0, 9)}…` : s.name,
-						onClick: () => {
-							setSiteFilter(s.id);
-							setPanel("main");
-						}
-					}, s.id))]
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavTab, {
+							active: siteFilter === "all" && panel === "main",
+							icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutGrid, { className: "mx-auto size-4" }),
+							label: "All",
+							onClick: () => {
+								setSiteFilter("all");
+								setPanel("main");
+							}
+						}),
+						sites.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavTab, {
+							active: siteFilter === s.id && panel === "main",
+							icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Droplets, { className: "mx-auto size-4" }),
+							label: s.name.length > 10 ? `${s.name.slice(0, 9)}…` : s.name,
+							onClick: () => {
+								setSiteFilter(s.id);
+								setPanel("main");
+							}
+						}, s.id)),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavTab, {
+							active: panel === "sites",
+							icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, { className: "mx-auto size-4" }),
+							label: "Settings",
+							onClick: () => setPanel("sites")
+						})
+					]
 				})
 			}),
 			entryOpen && canEdit ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EntryModal, {
